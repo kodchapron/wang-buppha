@@ -1,0 +1,2369 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>วังบุปผา (Wang Buppha)</title>
+  <style>
+    :root {
+      --bg-dark: #2c0b0e;
+      --bg-cream: #fdf6e9;
+      --card-bg: #fffaf0;
+      --primary: #8b1e24;
+      --primary-hover: #6e151a;
+      --gold: #c89d42;
+      --gold-light: #f3dfae;
+      --text-main: #3b1c1c;
+      --text-muted: #7a5c58;
+      --border: #e0c796;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', 'Noto Sans Thai', system-ui, sans-serif; }
+    body {
+      background: linear-gradient(135deg, #2c0b0e 0%, #4d1318 50%, #2c0b0e 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* --- Prologue Screen --- */
+    #prologue-screen {
+      position: fixed; inset: 0; z-index: 1000;
+      background: radial-gradient(circle at top, #5c181d, #24080a);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; color: #fff; overflow: hidden;
+    }
+    #petal-canvas { position: absolute; inset: 0; pointer-events: none; }
+    .prologue-card {
+      position: relative; z-index: 2; max-width: 520px; width: 100%;
+      background: rgba(255, 248, 232, 0.96); color: var(--text-main);
+      border: 3px solid var(--gold); border-radius: 20px; padding: 28px 24px;
+      text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .prologue-card h1 { color: var(--primary); font-size: 2rem; margin-bottom: 6px; letter-spacing: 1px; }
+    .prologue-card .subtitle { color: var(--gold); font-weight: bold; margin-bottom: 16px; }
+    .prologue-card p { line-height: 1.7; font-size: 0.98rem; margin-bottom: 16px; }
+    .prologue-card input {
+      width: 100%; padding: 12px 14px; border-radius: 10px;
+      border: 2px solid var(--gold); font-size: 1rem; margin-bottom: 14px;
+      text-align: center; outline: none; background: #fff;
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, #a6262d, #7a171d); color: #fff;
+      border: 1px solid var(--gold-light); border-radius: 10px;
+      padding: 12px 24px; font-size: 1rem; font-weight: bold; cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { background: #a89f9c; border-color: #ccc; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--gold-light); color: var(--text-main);
+      border: 1px solid var(--gold); border-radius: 8px;
+      padding: 8px 14px; font-size: 0.9rem; font-weight: bold; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* --- Main App Layout --- */
+    #app { display: none; max-width: 1280px; margin: 0 auto; padding: 12px; min-height: 100vh; flex-direction: column; gap: 12px; }
+
+    /* Top HUD */
+    .top-bar {
+      background: var(--bg-cream); border: 2px solid var(--gold); border-radius: var(--radius);
+      padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+    .hud-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      background: #fff3e0; border: 1px solid var(--gold); color: #5a2d0c;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+    }
+    .badge.energy { background: #e8f5e9; border-color: #66bb6a; color: #1b5e20; }
+    .badge.money { background: #fff8e1; border-color: #fbc02d; color: #7f5000; }
+    .badge.rank { background: #fce4ec; border-color: #d81b60; color: #880e4f; }
+    .speed-select {
+      padding: 4px 8px; border-radius: 8px; border: 1px solid var(--gold);
+      background: #fff; font-size: 0.85rem; cursor: pointer; color: var(--text-main);
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid; grid-template-columns: 340px 1fr; gap: 12px; flex: 1;
+    }
+
+    /* Left Panel */
+    .left-panel {
+      background: var(--bg-cream); border: 2px solid var(--gold); border-radius: var(--radius);
+      padding: 14px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+    .char-header { display: flex; gap: 12px; align-items: center; }
+
+    .portrait-mini {
+      position: relative; width: 88px; height: 108px; flex-shrink: 0;
+      border-radius: 16px; border: 3px solid var(--gold);
+      background: radial-gradient(circle, #fff8ea 0%, #e7d1ae 100%);
+      overflow: hidden;
+    }
+    .portrait-mini .doll-layer {
+      position: absolute;
+      width: 240%;
+      height: auto;
+      left: 50%;
+      top: -5%;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .char-info h2 { font-size: 1.2rem; color: var(--primary); }
+    .char-info .rank-text { font-size: 0.9rem; color: #880e4f; font-weight: bold; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.82rem; }
+    .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+
+    .doll-stage {
+      position: relative; width: 100%; aspect-ratio: 3 / 4;
+      background: radial-gradient(circle at center, #fffaf0 0%, #ebd7b7 75%, #d6b685 100%);
+      border: 2px solid var(--gold); border-radius: 14px; overflow: hidden;
+      margin: 0 auto;
+    }
+    .doll-stage .doll-layer {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: contain; pointer-events: none;
+    }
+    .layer-hair { z-index: 1; }
+    .layer-body { z-index: 2; }
+    .layer-outfit { z-index: 3; }
+    .layer-acc { z-index: 4; }
+
+    /* Right Panel */
+    .right-panel {
+      background: var(--bg-cream); border: 2px solid var(--gold); border-radius: var(--radius);
+      padding: 14px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25); min-height: 520px;
+    }
+    .nav-tabs { display: flex; gap: 5px; flex-wrap: wrap; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+    .tab-btn {
+      padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; color: var(--text-main); font-weight: bold; cursor: pointer;
+      font-size: 0.82rem;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .cat-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .cat-btn {
+      padding: 5px 12px; border-radius: 999px; border: 1px solid var(--gold);
+      background: #fff; cursor: pointer; font-size: 0.85rem;
+    }
+    .cat-btn.active { background: var(--gold); color: #fff; font-weight: bold; }
+
+    .tab-content { flex: 1; overflow-y: auto; max-height: 68vh; padding-right: 4px; }
+
+    .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .palace-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .palace-card {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .palace-card.home { border-color: var(--primary); background: #fff6f4; }
+    .palace-card h4 { color: var(--primary); font-size: 0.96rem; }
+    .palace-card .zh { color: var(--gold); font-size: 0.78rem; font-weight: bold; }
+    .palace-card p { font-size: 0.82rem; color: var(--text-muted); line-height: 1.45; flex: 1; }
+
+    .item-card {
+      position: relative; background: #fff; border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px; display: flex; flex-direction: column;
+      gap: 6px; text-align: center; overflow: hidden;
+    }
+    .item-card.locked { opacity: 0.65; background: #f2ece4; }
+    .lock-overlay {
+      position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.72);
+      color: #fff; font-size: 0.68rem; padding: 2px 6px; border-radius: 999px; z-index: 5;
+    }
+    .free-badge {
+      position: absolute; top: 6px; left: 6px; background: #2e7d32;
+      color: #fff; font-size: 0.65rem; padding: 2px 6px; border-radius: 999px; z-index: 5;
+    }
+    .item-thumb {
+      width: 100%; aspect-ratio: 3 / 4; background: #f7efe0;
+      border-radius: 8px; overflow: hidden; position: relative;
+      display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: #999;
+    }
+    .item-thumb img { width: 100%; height: 100%; object-fit: contain; }
+    .item-name { font-size: 0.82rem; font-weight: bold; line-height: 1.25; }
+    .item-meta { font-size: 0.72rem; color: var(--text-muted); }
+    .item-card button { padding: 6px 8px; font-size: 0.78rem; border-radius: 8px; width: 100%; }
+
+    .event-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .event-choice {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 12px 14px; border: 1px solid var(--gold); border-radius: 10px;
+      background: #fffaf0; cursor: pointer; text-align: left; font-size: 0.92rem;
+      line-height: 1.4;
+    }
+    .event-choice:hover { background: var(--gold-light); }
+    .story-step-badge {
+      display: inline-block; background: var(--primary); color: #fff;
+      font-size: 0.75rem; padding: 2px 10px; border-radius: 999px; width: fit-content;
+    }
+    .quest-item {
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .heir-card {
+      background: #fffaf0; border: 1px solid var(--gold); border-radius: 12px;
+      padding: 12px; display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .heir-card.prince { border-color: #d4a017; background: linear-gradient(90deg, #fffdf5, #fff3c4); }
+    .rival-box {
+      background: linear-gradient(135deg, #fff8f0, #fce4ec); border: 1.5px solid #ad1457;
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+    }
+    .progress-bar {
+      width: 100%; height: 10px; background: #eee; border-radius: 999px; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #e91e63, #ff9800); transition: width 0.3s; }
+
+    #toast {
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+      background: rgba(44, 11, 14, 0.95); color: #fff; padding: 10px 18px;
+      border-radius: 999px; border: 1px solid var(--gold); font-size: 0.88rem;
+      z-index: 2000; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      max-width: 92vw; text-align: center; line-height: 1.4;
+    }
+
+    #gameover-screen {
+      display: none; position: fixed; inset: 0; z-index: 3000;
+      background: rgba(20, 4, 6, 0.92); align-items: center; justify-content: center;
+      padding: 20px; color: #fff; text-align: center;
+    }
+
+    @media (max-width: 820px) {
+      #app { padding: 8px 8px 72px 8px; }
+      .main-grid { grid-template-columns: 1fr; }
+      .doll-stage { max-width: 280px; }
+      .nav-tabs {
+        position: fixed; bottom: 0; left: 0; right: 0; z-index: 900;
+        background: var(--bg-cream); border-top: 2px solid var(--gold);
+        border-bottom: none; padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+        justify-content: space-around; margin: 0; gap: 3px;
+      }
+      .tab-btn { flex: 1; padding: 7px 2px; font-size: 0.68rem; text-align: center; }
+      .tab-content { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="prologue-screen">
+    <canvas id="petal-canvas"></canvas>
+    <div class="prologue-card">
+      <h1>วังบุปผา</h1>
+      <div class="subtitle">王府深闺 • บุปผาในวังหลวง</div>
+      <p>
+        ฤดูใบไม้ผลิมาเยือนพระราชวังต้องห้าม คุณเริ่มต้นที่ <b>ฉู่ซิ่วกง (储秀宫)</b> ในฐานะ <b>ซิ่วหนี่ว์</b>
+        ในวังหลังแห่งนี้เต็มไปด้วยสตรีผู้ทะเยอทะยานและแผนร้ายที่มองไม่เห็น ทุกการตัดสินใจขึ้นอยู่กับสติปัญญาและการวางแผนของคุณเอง
+      </p>
+      <input type="text" id="player-name-input" placeholder="ตั้งชื่อตัวละครของคุณ..." maxlength="20" />
+      <button class="btn-primary" onclick="window.startGame()">ก้าวเข้าสู่วังหลวง</button>
+    </div>
+  </div>
+
+  <div id="gameover-screen">
+    <div class="prologue-card" style="background:#2c0b0e; color:#fff; border-color:#d32f2f;">
+      <h1 style="color:#ff8a80;">สิ้นสุดเส้นทางวังหลัง</h1>
+      <div class="subtitle" style="color:#ffd54f;">红颜薄命 • บุปผาร่วงโรย</div>
+      <p id="gameover-reason" style="line-height:1.7; color:#f5e6e6;"></p>
+      <button class="btn-primary" onclick="window.forceRestart()">เริ่มชีวิตใหม่อีกครั้ง</button>
+    </div>
+  </div>
+
+  <div id="app">
+    <div class="top-bar">
+      <div class="hud-group">
+        <span class="badge rank" id="ui-rank-badge">ซิ่วหนี่ว์</span>
+        <span class="badge money" id="ui-money">💰 120 ตำลึง</span>
+        <span class="badge" id="ui-clock">วันที่ 1 • ยามเหม่า (06:00)</span>
+        <span class="badge energy" id="ui-energy">⚡ พลัง: 80/80</span>
+      </div>
+      <div class="hud-group">
+        <select id="ui-speed" class="speed-select" onchange="window.setGameSpeed(this.value)">
+          <option value="1">1x (สมจริง 24 ชม.)</option>
+          <option value="2">2x</option>
+          <option value="4" selected>4x (แนะนำ)</option>
+          <option value="6">6x</option>
+          <option value="8">8x</option>
+          <option value="24">24x (เร่งด่วน)</option>
+        </select>
+        <button class="btn-secondary" onclick="window.sleepNextDay()">🌙 เข้านอน</button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="left-panel">
+        <div class="char-header">
+          <div class="portrait-mini" id="portrait-container"></div>
+          <div class="char-info">
+            <h2 id="ui-name">ซิ่วหนี่ว์</h2>
+            <div class="rank-text" id="ui-rank-full">ขั้นที่ 1: ซิ่วหนี่ว์</div>
+            <div style="font-size:0.78rem; color:var(--primary);" id="ui-home-palace">พำนัก: ฉู่ซิ่วกง (储秀宫)</div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;" id="ui-promo-hint"></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">🌸 เสน่ห์: <b id="st-charm">10</b></div>
+          <div class="stat-box">📜 ปัญญา: <b id="st-wisdom">10</b></div>
+          <div class="stat-box">👑 บารมี: <b id="st-prestige">0</b></div>
+          <div class="stat-box">❤️ โปรดปราน: <b id="st-favor">0</b></div>
+        </div>
+
+        <div class="doll-stage" id="doll-stage"></div>
+        <button class="btn-primary" id="btn-promote" onclick="window.tryPromote()" style="width:100%; display:none;">✨ เลื่อนตำแหน่ง</button>
+      </div>
+
+      <div class="right-panel">
+        <div class="nav-tabs">
+          <button class="tab-btn active" data-tab="events" onclick="window.switchTab('events')">📜 เหตุการณ์</button>
+          <button class="tab-btn" data-tab="palaces" onclick="window.switchTab('palaces')">🏯 ตำหนัก</button>
+          <button class="tab-btn" data-tab="wardrobe" onclick="window.switchTab('wardrobe')">👘 ตู้เสื้อผ้า</button>
+          <button class="tab-btn" data-tab="shop" onclick="window.switchTab('shop')">🛍️ ร้านค้า</button>
+          <button class="tab-btn" data-tab="heirs" onclick="window.switchTab('heirs')">👶 ทายาท</button>
+          <button class="tab-btn" data-tab="quests" onclick="window.switchTab('quests')">📚 ฝึกสกิล</button>
+          <button class="tab-btn" data-tab="settings" onclick="window.switchTab('settings')">⚙️ ตั้งค่า</button>
+        </div>
+
+        <div class="tab-content" id="tab-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+  (function () {
+    const STORAGE_KEY = 'wang_buppha_save_v17';
+
+    const RANKS = [
+      { id: 0, name: 'ซิ่วหนี่ว์', reqPrestige: 0, allowance: 20, giftOutfit: null, palace: 'ฉู่ซิ่วกง (储秀宫)' },
+      { id: 1, name: 'ต๋าอิ้ง', reqPrestige: 100, allowance: 35, giftOutfit: 'outfit_02', palace: 'เรือนข้างเหยียนสี่กง (延禧宫)' },
+      { id: 2, name: 'ฉางไจ้', reqPrestige: 250, allowance: 55, giftOutfit: 'outfit_04', palace: 'เรือนข้างเหยียนสี่กง (延禧宫)' },
+      { id: 3, name: 'กุ้ยเหริน', reqPrestige: 500, allowance: 80, giftOutfit: 'outfit_16', palace: 'ฉี่เสียงกง (启祥宫)' },
+      { id: 4, name: 'ผิน', reqPrestige: 850, allowance: 115, giftOutfit: 'outfit_18', palace: 'ฉี่เสียงกง (启祥宫)' },
+      { id: 5, name: 'เฟย', reqPrestige: 1300, allowance: 155, giftOutfit: 'outfit_07', palace: 'จิ่งเหรินกง (景仁宫)' },
+      { id: 6, name: 'กุ้ยเฟย', reqPrestige: 1850, allowance: 210, giftOutfit: 'outfit_10', palace: 'อี้คุนกง (翊坤宫)' },
+      { id: 7, name: 'ฮองเฮา', reqPrestige: 2500, allowance: 300, giftOutfit: 'outfit_11', palace: 'คุนหนิงกง (坤宁宫)' }
+    ];
+
+    const SHICHEN_LIST = [
+      { name: 'ยามจื่อ', range: [23, 0], icon: '🌙' },
+      { name: 'ยามโฉ่ว', range: [1, 2], icon: '🌌' },
+      { name: 'ยามอิ๋น', range: [3, 4], icon: '🌄' },
+      { name: 'ยามเหม่า', range: [5, 6], icon: '🌅' },
+      { name: 'ยามเฉิน', range: [7, 8], icon: '☀️' },
+      { name: 'ยามซื่อ', range: [9, 10], icon: '🌤️' },
+      { name: 'ยามอู่', range: [11, 12], icon: '🌞' },
+      { name: 'ยามเว่ย', range: [13, 14], icon: '🌇' },
+      { name: 'ยามเซิน', range: [15, 16], icon: '🌆' },
+      { name: 'ยามโหย่ว', range: [17, 18], icon: '🌇' },
+      { name: 'ยามซวี', range: [19, 20], icon: '🌃' },
+      { name: 'ยามห้าย', range: [21, 22], icon: '🌙' }
+    ];
+
+    const HAIRS = [
+      { id: 'hair_03', name: 'มวยคู่หน้าม้า (เริ่มต้น)', file: 'assets/hair_03_twin_buns_bangs.png', price: 0, charm: 2, minRank: 0 },
+      { id: 'hair_02', name: 'ถักเปียหน้าม้าหวาน', file: 'assets/hair_02_braided_bangs.png', price: 35, charm: 5, minRank: 0 },
+      { id: 'hair_10', name: 'เกล้าครึ่งหัวมวยต่ำพริ้ว', file: 'assets/hair_10_fairy_half_up.png', price: 45, charm: 6, minRank: 0 },
+      { id: 'hair_04', name: 'มวยเปียสูงปล่อยยาว', file: 'assets/hair_04_high_braid_long.png', price: 65, charm: 9, minRank: 0 },
+      { id: 'hair_05', name: 'ปล่อยลอนคลื่นครึ่งศีรษะ', file: 'assets/hair_05_half_up_wavy.png', price: 85, charm: 12, minRank: 0 },
+      { id: 'hair_07', name: 'มวยห่วงเปียแสนเยาว์', file: 'assets/hair_07_youth_braided_loops.png', price: 110, charm: 15, minRank: 0 },
+      { id: 'hair_08', name: 'เกล้ามวยเปียเอียงข้าง', file: 'assets/hair_08_side_loop_braid.png', price: 145, charm: 20, minRank: 0 },
+      { id: 'hair_01', name: 'เกล้าสูงราชสำนัก', file: 'assets/hair_01_royal_updo.png', price: 195, charm: 25, minRank: 0 },
+      { id: 'hair_09', name: 'มวยห่วงคู่ถักเปียคาด', file: 'assets/hair_09_double_loop_bangs.png', price: 260, charm: 32, minRank: 0 },
+      { id: 'hair_06', name: 'เกล้าเมฆาถักเปีย (ชั้นยอด)', file: 'assets/hair_06_pan_yun_braid.png', price: 340, charm: 40, minRank: 0 }
+    ];
+
+    const OUTFITS = [
+      { id: 'outfit_01', name: 'ชุดเขียวมิ้นต์นางใน', file: 'assets/outfit_01_novice_mint.png', price: 45, charm: 5, prestige: 5, minRank: 0 },
+      { id: 'outfit_12', name: 'ชุดฟ้าอ่อนแรกเข้า', file: 'assets/outfit_12_novice_blue.png', price: 50, charm: 6, prestige: 5, minRank: 0 },
+      { id: 'outfit_13', name: 'ชุดพีชแรกเข้า', file: 'assets/outfit_13_novice_peach.png', price: 50, charm: 6, prestige: 5, minRank: 0 },
+      { id: 'outfit_20', name: 'ชุดเขียวเสจแรกเข้า', file: 'assets/outfit_20_novice_sage.png', price: 55, charm: 6, prestige: 6, minRank: 0 },
+      { id: 'outfit_21', name: 'ชุดฟ้าหมอกแรกเข้า', file: 'assets/outfit_21_novice_mist_blue.png', price: 55, charm: 7, prestige: 6, minRank: 0 },
+      { id: 'outfit_22', name: 'ชุดพีชอ่อนแรกเข้า', file: 'assets/outfit_22_novice_pale_peach.png', price: 60, charm: 7, prestige: 6, minRank: 0 },
+      { id: 'outfit_23', name: 'ชุดครีมแอปริคอท', file: 'assets/outfit_23_novice_apricot_cream.png', price: 65, charm: 8, prestige: 7, minRank: 0 },
+      { id: 'outfit_02', name: 'ชุดชมพูซากุระ (ประจำตำแหน่ง)', file: 'assets/outfit_02_sakura_pink.png', price: 75, charm: 9, prestige: 9, minRank: 1, rankGift: true },
+      { id: 'outfit_03', name: 'ชุดหยกผ้าโปร่ง', file: 'assets/outfit_03_jade_sheer.png', price: 85, charm: 10, prestige: 10, minRank: 1 },
+      { id: 'outfit_04', name: 'ชุดมิ้นต์ดอกท้อ (ประจำตำแหน่ง)', file: 'assets/outfit_04_mint_peach_blossom.png', price: 95, charm: 11, prestige: 12, minRank: 2, rankGift: true },
+      { id: 'outfit_05', name: 'ชุดฟ้าเหมันต์ลายกระเรียน', file: 'assets/outfit_05_ice_blue_crane.png', price: 110, charm: 13, prestige: 14, minRank: 2 },
+      { id: 'outfit_06', name: 'ชุดครามลายกระเรียน', file: 'assets/outfit_06_cyan_crane.png', price: 120, charm: 14, prestige: 15, minRank: 2 },
+      { id: 'outfit_16', name: 'ชุดเขียวศิลาดลลายบุปผา (ประจำตำแหน่ง)', file: 'assets/outfit_16_mid_celadon_floral.png', price: 140, charm: 17, prestige: 18, minRank: 3, rankGift: true },
+      { id: 'outfit_17', name: 'ชุดชมพูบัวม่วง', file: 'assets/outfit_17_mid_lotus_pink_lilac.png', price: 155, charm: 18, prestige: 20, minRank: 3 },
+      { id: 'outfit_18', name: 'ชุดเขียวนกยูง (ประจำตำแหน่ง)', file: 'assets/outfit_18_mid_teal_peacock.png', price: 180, charm: 21, prestige: 24, minRank: 4, rankGift: true },
+      { id: 'outfit_19', name: 'ชุดแอปริคอทลายบุปผา', file: 'assets/outfit_19_mid_apricot_floral.png.png', price: 195, charm: 23, prestige: 26, minRank: 4 },
+      { id: 'outfit_07', name: 'ชุดม่วงราชสำนัก (ประจำตำแหน่ง)', file: 'assets/outfit_07_royal_purple.png', price: 240, charm: 28, prestige: 34, minRank: 5, rankGift: true },
+      { id: 'outfit_08', name: 'ชุดทองสารทฤดู', file: 'assets/outfit_08_autumn_gold.png', price: 265, charm: 31, prestige: 38, minRank: 5 },
+      { id: 'outfit_24', name: 'ชุดแดงชาดราชสำนัก', file: 'assets/outfit_24_royal_vermilion.png', price: 290, charm: 34, prestige: 42, minRank: 5 },
+      { id: 'outfit_10', name: 'ชุดกุหลาบกุ้ยเฟย (ประจำตำแหน่ง)', file: 'assets/outfit_10_guifei_rose.png', price: 340, charm: 39, prestige: 50, minRank: 6, rankGift: true },
+      { id: 'outfit_15', name: 'ชุดไพลินกุ้ยเฟย', file: 'assets/outfit_15_guifei_sapphire.png', price: 365, charm: 42, prestige: 54, minRank: 6 },
+      { id: 'outfit_09', name: 'ชุดทองคำหลวง', file: 'assets/outfit_09_imperial_gold.png', price: 390, charm: 45, prestige: 58, minRank: 6 },
+      { id: 'outfit_11', name: 'ชุดทองแดงฮองเฮา (ประจำตำแหน่ง)', file: 'assets/outfit_11_empress_gold_red.png', price: 480, charm: 54, prestige: 75, minRank: 7, rankGift: true },
+      { id: 'outfit_14', name: 'ชุดแดงชาดฮองเฮา', file: 'assets/outfit_14_empress_crimson.png', price: 520, charm: 58, prestige: 85, minRank: 7 },
+      { id: 'outfit_25', name: 'ชุดม่วงทองจักรพรรดินี', file: 'assets/outfit_25_empress_violet_gold.png', price: 580, charm: 65, prestige: 100, minRank: 7 }
+    ];
+
+    const ACCS = [
+      { id: 'acc_07', name: 'ปิ่นไม้ดอกพีช', file: 'assets/acc_07_novice_wood_pin.png', price: 30, charm: 4, minRank: 0 },
+      { id: 'acc_08', name: 'ปิ่นเงินดอกฟ้าพู่ไข่มุก', file: 'assets/acc_08_silver_blue_flower.png', price: 55, charm: 7, minRank: 1 },
+      { id: 'acc_05', name: 'ปิ่นเงินไข่มุก', file: 'assets/acc_05_silver_pearl.png', price: 80, charm: 10, minRank: 2 },
+      { id: 'acc_02', name: 'ปิ่นเงินไพลิน', file: 'assets/acc_02_silver_sapphire.png', price: 110, charm: 13, minRank: 3 },
+      { id: 'acc_03', name: 'ปิ่นทองอเมทิสต์', file: 'assets/acc_03_gold_amethyst.png', price: 145, charm: 17, minRank: 4 },
+      { id: 'acc_06', name: 'ปิ่นทองปะการัง', file: 'assets/acc_06_gold_coral.png', price: 185, charm: 21, minRank: 4 },
+      { id: 'acc_04', name: 'ปิ่นทองมรกต', file: 'assets/acc_04_gold_emerald.png', price: 230, charm: 26, minRank: 5 },
+      { id: 'acc_01', name: 'ปิ่นทองทับทิม', file: 'assets/acc_01_gold_ruby.png', price: 270, charm: 30, minRank: 5 },
+      { id: 'acc_10', name: 'มงกุฎหงส์โบตั๋นกุ้ยเฟย', file: 'assets/acc_10_guifei_peony_crown.png', price: 380, charm: 44, minRank: 6 },
+      { id: 'acc_09', name: 'มงกุฎเก้าหงส์ฮองเฮา', file: 'assets/acc_09_empress_phoenix_crown.png', price: 520, charm: 60, minRank: 7 }
+    ];
+
+    const PALACES = [
+      { id: 'home', name: 'ตำหนักที่พำนักของคุณ', zh: '本宫寝殿', energy: 0, mins: 30, desc: 'พักผ่อนฟื้นพลังกาย จัดเรือน หรืออบรมนางกำนัลได้ทันที' },
+      { id: 'garden', name: 'อุทยานหลวง', zh: '御花园 (อวี้ฮวาหยวน)', energy: 10, mins: 60, desc: 'สวนดอกไม้หลวงอันเงียบสงบใจกลางวังหลัง' },
+      { id: 'yangxin', name: 'ตำหนักหย่างซินเตี้ยน', zh: '养心殿 (ที่ประทับฮ่องเต้)', energy: 12, mins: 60, desc: 'ที่ทรงงานและห้องบรรทมส่วนพระองค์' },
+      { id: 'kunning', name: 'ตำหนักคุนหนิงกง', zh: '坤宁宫 (ตำหนักฮองเฮา)', energy: 10, mins: 50, desc: 'เข้าเฝ้าคารวะและสนทนากับฮองเฮา' },
+      { id: 'library', name: 'หอตำราหลวง', zh: '文渊阁 (เหวินยวนเก๋อ)', energy: 10, mins: 60, desc: 'แหล่งรวมคัมภีร์โบราณและตำราหลากหลายแขนง' },
+      { id: 'kitchen', name: 'ห้องเครื่องหลวง', zh: '尚食局 (ซ่างสือจวี๋)', energy: 10, mins: 50, desc: 'สถานที่จัดเตรียมสำรับเสวยและโอสถบำรุง' }
+    ];
+
+    // เนื้อเรื่องของแต่ละตำหนัก (ยกเว้นตำหนักตัวเองและตำหนักฮ่องเต้): เขียนแยกแต่ละเรื่องให้หลากหลายไม่ซ้ำกัน!
+    const PALACE_STORIES = {
+      home: [
+        {
+          id: 'home_rest',
+          singleStep: true,
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'พักผ่อนในตำหนักส่วนตัว',
+              desc: 'แสงแดดอ่อน ๆ ลอดผ่านหน้าต่างไม้แกะสลัก เป็นช่วงเวลาอันสงบที่เจ้าจะได้ดูแลตัวเองในตำหนักของตน',
+              choices: [
+                { text: 'จิบชาร้อนและเอนกายพักผ่อนเอาแรง', mins: 60, energy: -28, okText: 'ได้พักผ่อนอย่างเต็มที่ ร่างกายสดชื่นขึ้นมาก!' },
+                { text: 'ฝึกฝนกิริยาและการยิ้มหน้ากระจกทองเหลือง', mins: 45, energy: 8, charmGain: 8, prestigeGain: 6, okText: 'เสน่ห์และบุคลิกภาพของเจ้าดูสง่างามยิ่งขึ้น!' },
+                { text: 'ตรวจดูบัญชีและอบรมนางกำนัลคนสนิท', mins: 45, energy: 8, wisdomGain: 8, prestigeGain: 10, okText: 'คนในตำหนักเคารพยำเกรงและทำงานเป็นระเบียบเรียบร้อยขึ้น!' }
+              ]
+            }
+          }
+        }
+      ],
+      yangxin: [
+        {
+          id: 'yx_1',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'หน้าตำหนักหย่างซินเตี้ยนยามพลบค่ำ',
+              desc: 'ขันทีเฝ้าประตูแจ้งว่าฮ่องเต้ทรงตรวจฎีกาอยู่ด้านใน สีพระพักตร์ทรงเหน็ดเหนื่อยอย่างเห็นได้ชัด',
+              choices: [
+                { text: 'ขอถวายน้ำแกงโสมอุ่น ๆ เพื่อคลายความเหนื่อยล้า', next: 's2a', mins: 20, energy: 4 },
+                { text: 'ขอถอยกลับเงียบ ๆ ไม่อยากรบกวนเวลาทรงงาน', next: 's2b', mins: 15, energy: 2 }
+              ]
+            },
+            s2a: {
+              title: 'ภายในห้องทรงอักษร',
+              desc: 'ฮ่องเต้ทรงวางพู่กันลงแล้วทอดพระเนตรมาที่เจ้า "เจ้ารู้ใจข้าดีนัก มานั่งใกล้ ๆ ข้าสิ"',
+              choices: [
+                { text: 'เข้าไปนวดขมับให้พระองค์เบา ๆ ด้วยรอยยิ้มอ่อนโยน', next: 's3a', mins: 30, energy: 6 },
+                { text: 'รินสุราดอกท้อถวายแล้วเอ่ยชวนชมจันทร์นอกระเบียง', next: 's3b', mins: 25, energy: 5 }
+              ]
+            },
+            s2b: {
+              title: 'ทางเดินหน้าตำหนัก',
+              desc: 'ขณะกำลังจะเดินกลับ ขันทีวิ่งตามมาบอกว่า "ฮ่องเต้ทรงทอดพระเนตรเห็นเงาของท่านพอดี ทรงให้เชิญกลับเข้าไป"',
+              choices: [
+                { text: 'รีบกลับเข้าไปถวายพระพรอย่างสำรวม', next: 's3b', mins: 20, energy: 4 },
+                { text: 'ฝากผ้าเช็ดหน้าปักลายเมฆาไว้ให้ขันทีนำไปถวายแทน', next: 's3c', mins: 15, energy: 2 }
+              ]
+            },
+            s3a: {
+              title: 'ค่ำคืนแห่งความอบอุ่น',
+              desc: 'ฮ่องเต้ทรงจับมือเจ้ามากุมไว้แน่น ก่อนจะทรงดึงเจ้าเข้าสู่อ้อมพระอุระและตรัสกระซิบว่า "คืนนี้อยู่เป็นเพื่อนข้าเถิด..."',
+              choices: [
+                { text: 'น้อมรับอ้อมกอดและปรนนิบัติพระองค์ตลอดค่ำคืน', mins: 60, energy: 12, favorGain: 22, prestigeGain: 18, serveChance: 0.65, okText: 'ค่ำคืนผ่านไปอย่างลึกซึ้งและหวานซึ้ง ยามเช้าฮ่องเต้ยังทรงกอดเจ้าไว้ไม่ยอมปล่อย' },
+                { text: 'เอ่ยขอบคุณแล้วขอตัวกลับตำหนักเพื่อรักษามารยาท', mins: 20, energy: 4, favorGain: 10, prestigeGain: 14, wisdomGain: 6, okText: 'ฮ่องเต้ทรงชื่นชมในความสำรวมของเจ้า' }
+              ]
+            },
+            s3b: {
+              title: 'ใต้แสงจันทร์ระเบียงหย่างซินเตี้ยน',
+              desc: 'ลมยามค่ำพัดโชยมา ฮ่องเต้ทรงถอดฉลองพระองค์คลุมไหล่ให้เจ้าแล้วทรงรินน้ำชาให้ด้วยพระองค์เอง',
+              choices: [
+                { text: 'สบพระเนตรอย่างอ่อนหวานและร่ายกลอนรักถวาย', mins: 45, energy: 8, charmGain: 6, favorGain: 18, prestigeGain: 15, serveChance: 0.45, okText: 'ฮ่องเต้ทรงประทับใจยิ่งนักและตรัสว่าไม่อาจละสายพระเนตรจากเจ้าได้' },
+                { text: 'ชวนพระองค์สนทนาเรื่องหนังสือและบ้านเมืองอย่างสุภาพ', mins: 40, energy: 6, wisdomGain: 10, favorGain: 12, prestigeGain: 16, okText: 'ฮ่องเต้ทรงทึ่งในสติปัญญาของเจ้ามาก' }
+              ]
+            },
+            s3c: {
+              title: 'ผ้าเช็ดหน้าแทนใจ',
+              desc: 'ขันทีนำผ้าเช็ดหน้าไปถวาย ฮ่องเต้ทรงเก็บไว้ในแขนเสื้อและรับสั่งให้ส่งของขวัญล้ำค่ากลับมาให้เจ้า',
+              choices: [
+                { text: 'น้อมรับของพระราชทานด้วยความขอบพระทัย', mins: 20, energy: 2, moneyGain: 45, favorGain: 10, prestigeGain: 12, okText: 'ของพระราชทานทำให้บารมีของเจ้าเพิ่มขึ้นในสายตาคนทั้งวัง' }
+              ]
+            }
+          }
+        },
+        {
+          id: 'yx_2',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'วันที่ฮ่องเต้ไม่ประทับอยู่ในตำหนัก',
+              desc: 'เจ้ามาถึงหย่างซินเตี้ยนแต่ขันทีแจ้งว่า "ฝ่าบาทเสด็จไปประชุมกับเสนาบดีที่ท้องพระโรง ยังไม่เสด็จกลับ"',
+              choices: [
+                { text: 'ขอรอเงียบ ๆ ที่ศาลาข้างตำหนัก', next: 's2a', mins: 30, energy: 4 },
+                { text: 'กลับตำหนักตัวเองทันทีเพราะไม่อยากเสียเวลา', next: 's2b', mins: 10, energy: 1 }
+              ]
+            },
+            s2a: {
+              title: 'รอคอยท่ามกลางสายลม',
+              desc: 'เวลาร่วงเลยไปครู่หนึ่ง มีขันทีคนหนึ่งนำน้ำชาอุ่นมาให้ดื่มแก้หนาว แต่ท่าทีของเขาลุกลี้ลุกลนแปลก ๆ',
+              choices: [
+                { text: 'ปฏิเสธน้ำชาและนั่งรออย่างสงบต่อไป', next: 's3a', mins: 25, energy: 3 },
+                { text: 'จิบน้ำชาเพื่อไม่ให้เสียมารยาท', next: 's3b', mins: 20, energy: 2 }
+              ]
+            },
+            s2b: {
+              title: 'สวนทางกลางลานหิน',
+              desc: 'ระหว่างเดินกลับ ขบวนเกี้ยวของฮ่องเต้เสด็จผ่านมาพอดี พระองค์ทรงหยุดเกี้ยวและทอดพระเนตรลงมา',
+              choices: [
+                { text: 'ย่อกายถวายบังคมอย่างนอบน้อม', next: 's3c', mins: 15, energy: 3 },
+                { text: 'เอ่ยทักทายด้วยรอยยิ้มสดใส', next: 's3c', mins: 15, energy: 3 }
+              ]
+            },
+            s3a: {
+              title: 'ความรอบคอบช่วยชีวิต',
+              desc: 'เมื่อฮ่องเต้เสด็จกลับมาถึงก็ทรงสังเกตเห็นขันทีคนนั้นทำพิรุธ จึงสั่งตรวจถ้วยชาและพบว่ามียาระบายผสมอยู่!',
+              choices: [
+                { text: 'ทูลรายงานตามความจริงอย่างสุขุม', mins: 25, energy: 4, wisdomGain: 12, prestigeGain: 20, favorGain: 10, okText: 'ฮ่องเต้ทรงชมว่าเจ้ารอบคอบและเฉียบแหลมยิ่งนัก' }
+              ]
+            },
+            s3b: {
+              title: 'พลาดท่าในน้ำชา',
+              desc: 'ผ่านไปไม่นานเจ้าก็รู้สึกปวดท้องอย่างรุนแรงจนต้องรีบกลับตำหนักโดยไม่ได้เข้าเฝ้า',
+              choices: [
+                { text: 'กัดฟันประคองตัวกลับตำหนักไปตามหมอหลวง', mins: 30, energy: 10, prestigeGain: -10, favorGain: -5, okText: 'โชคดีที่หมอหลวงช่วยไว้ได้ทัน แต่เจ้าก็เสียโอกาสเข้าเฝ้าในวันนี้ไป' }
+              ]
+            },
+            s3c: {
+              title: 'พบกันโดยบังเอิญ',
+              desc: 'ฮ่องเต้ทรงยิ้มน้อย ๆ แล้วตรัสว่า "วันนี้ข้าต้องรีบเสด็จไปตรวจราชการ วันหน้าค่อยมาจิบชากับข้าใหม่เถิด"',
+              choices: [
+                { text: 'น้อมรับพระดำรัสด้วยรอยยิ้ม', mins: 15, energy: 2, favorGain: 8, prestigeGain: 8, okText: 'แม้ไม่ได้เข้าตำหนัก แต่พระองค์ก็ทรงจดจำเจ้าได้มากขึ้น' }
+              ]
+            }
+          }
+        },
+        {
+          id: 'yx_3',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'กลิ่นกำยานหอมอบอวลในห้องบรรทม',
+              desc: 'ค่ำคืนนี้ฮ่องเต้ทรงมีรับสั่งให้จัดสำรับเล็ก ๆ เฉพาะสองต่อสองที่หย่างซินเตี้ยน',
+              choices: [
+                { text: 'แต่งกายเรียบหรูสง่างามไม่ฉูดฉาด', next: 's2a', mins: 20, energy: 4 },
+                { text: 'ประทินโฉมจัดเต็มและแต่งชุดสีสดให้สะดุดตา', next: 's2b', mins: 20, energy: 5 }
+              ]
+            },
+            s2a: {
+              title: 'มื้อค่ำอันแสนสงบ',
+              desc: 'ฮ่องเต้ทรงตรัสชมว่า "เจ้าดูสบายตายิ่งนัก ช่วงนี้วังหลังวุ่นวาย ข้าชอบอยู่กับเจ้าแบบนี้ที่สุด"',
+              choices: [
+                { text: 'คีบอาหารจานโปรดถวายพร้อมคำพูดปลอบประโลม', next: 's3a', mins: 30, energy: 5 },
+                { text: 'ชวนพระองค์เล่นหมากล้อมสักกระดาน', next: 's3b', mins: 35, energy: 6 }
+              ]
+            },
+            s2b: {
+              title: 'ความงามที่ร้อนแรง',
+              desc: 'ฮ่องเต้ทรงทอดพระเนตรเจ้านิ่งครู่หนึ่งก่อนจะทรงแย้มพระสรวล "คืนนี้เจ้าดูงดงามเย้ายวนใจข้าเหลือเกิน"',
+              choices: [
+                { text: 'ยิ้มเอียงอายแล้วรินสุราถวายด้วยตัวเอง', next: 's3a', mins: 30, energy: 6 },
+                { text: 'อาสาร่ายรำประกอบแสงเทียนให้พระองค์ทอดพระเนตร', next: 's3b', mins: 35, energy: 8 }
+              ]
+            },
+            s3a: {
+              title: 'คืนแห่งราชโองการ',
+              desc: 'แสงเทียนค่อย ๆ หรี่ลง ฮ่องเต้ทรงโอบกอดเจ้าไว้แนบแน่น',
+              choices: [
+                { text: 'อยู่เคียงข้างพระองค์จนรุ่งสาง', mins: 60, energy: 12, favorGain: 24, prestigeGain: 20, serveChance: 0.72, okText: 'เป็นค่ำคืนที่แสนหวานและอบอุ่นจนใคร ๆ ในวังต่างอิจฉา' }
+              ]
+            },
+            s3b: {
+              title: 'ความประทับใจไม่รู้ลืม',
+              desc: 'เสียงหัวเราะและบทสนทนาที่ถูกคอทำให้ฮ่องเต้ทรงลืมความเหน็ดเหนื่อยทั้งหมด',
+              choices: [
+                { text: 'น้อมรับรางวัลและคำชมจากพระองค์', mins: 35, energy: 6, wisdomGain: 8, charmGain: 6, favorGain: 16, prestigeGain: 16, serveChance: 0.35, okText: 'ฮ่องเต้ทรงชื่นชอบเจ้ามากขึ้นเป็นทวีคูณ' }
+              ]
+            }
+          }
+        },
+        {
+          id: 'yx_4',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'พระสนมคู่แข่งขวางประตู',
+              desc: 'เจ้าเดินมาถึงหน้าหย่างซินเตี้ยนแต่พบพระสนมคนหนึ่งยืนดักรออยู่ก่อนแล้วพร้อมสายตาเหยียดหยาม',
+              choices: [
+                { text: 'ย่อกายคารวะอย่างสงบ ไม่ต่อปากต่อคำ', next: 's2a', mins: 15, energy: 3 },
+                { text: 'ตอบโต้อย่างเฉียบแหลมเพื่อให้เธอยอมหลีกทาง', next: 's2b', mins: 15, energy: 4 }
+              ]
+            },
+            s2a: {
+              title: 'ความนิ่งสงบสยบความเคลื่อนไหว',
+              desc: 'ขันทีเห็นเจ้ามีมารยาทดีจึงแอบเปิดทางลัดให้เจ้าเข้าพบฮ่องเต้ก่อนส่วนพระองค์',
+              choices: [
+                { text: 'ขอบคุณขันทีด้วยตำลึงเล็กน้อยแล้วเข้าไปถวายชา', next: 's3a', mins: 30, energy: 5, moneyGain: -10 },
+                { text: 'เข้าไปทูลเรื่องราวโดยไม่เอ่ยถึงพระสนมคนนั้น', next: 's3a', mins: 30, energy: 5 }
+              ]
+            },
+            s2b: {
+              title: 'เสียงโต้เถียงหน้าตำหนัก',
+              desc: 'เสียงดังไปถึงด้านในจนขันทีออกมาตำหนิว่าทั้งคู่ทำลายความสงบของตำหนักทรงงาน',
+              choices: [
+                { text: 'รีบก้มหน้ารับผิดและขออภัยทันที', next: 's3b', mins: 20, energy: 4 },
+                { text: 'ยังยืนกรานว่าเป็นความผิดของอีกฝ่าย', next: 's3b', mins: 20, energy: 5 }
+              ]
+            },
+            s3a: {
+              title: 'ผู้ชนะที่แท้จริง',
+              desc: 'ฮ่องเต้ทรงพึงพอใจในความอ่อนน้อมของเจ้าและประทานโอกาสให้อยู่ปรนนิบัติใกล้ชิด',
+              choices: [
+                { text: 'น้อมรับพระเมตตาและดูแลพระองค์อย่างดี', mins: 45, energy: 8, favorGain: 18, prestigeGain: 18, serveChance: 0.45, okText: 'เจ้าได้หน้าและได้ความโปรดปรานไปเต็ม ๆ' }
+              ]
+            },
+            s3b: {
+              title: 'บทเรียนหน้าตำหนัก',
+              desc: 'เจ้าถูกสั่งให้กลับตำหนักตัวเองไปทบทวนกฎระเบียบ',
+              choices: [
+                { text: 'ยอมกลับไปอย่างเงียบ ๆ', mins: 20, energy: 4, prestigeGain: -12, favorGain: -8, okText: 'คราวหน้าควรควบคุมอารมณ์ให้ดีกว่านี้หน้าตำหนักหลวง' }
+              ]
+            }
+          }
+        },
+        {
+          id: 'yx_5',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'ฝนโปรยยามบ่ายที่หย่างซินเตี้ยน',
+              desc: 'สายฝนตกหนักกะทันหันทำให้เจ้าต้องหลบฝนอยู่ใต้ชายคาของตำหนักทรงงาน',
+              choices: [
+                { text: 'นั่งฮัมเพลงเบา ๆ ฟังเสียงฝนอย่างสบายใจ', next: 's2a', mins: 25, energy: 3 },
+                { text: 'ขอยืมร่มจากขันทีแล้วรีบเดินกลับ', next: 's2b', mins: 15, energy: 4 }
+              ]
+            },
+            s2a: {
+              title: 'เสียงเพลงต้องพระทัย',
+              desc: 'ฮ่องเต้ทรงเปิดพระแกลออกมาทอดพระเนตรและตรัสเรียกเจ้าเข้ามาหลบฝนด้านใน',
+              choices: [
+                { text: 'เข้าไปถวายพระพรและเช็ดละอองฝนที่ชายเสื้อ', next: 's3a', mins: 30, energy: 5 },
+                { text: 'ขับร้องบทเพลงนั้นต่อหน้าพระที่นั่งอย่างเต็มใจ', next: 's3a', mins: 30, energy: 6 }
+              ]
+            },
+            s2b: {
+              title: 'ร่มคันเดียวกลางสายฝน',
+              desc: 'ระหว่างเดินกลับ ฝนยิ่งตกหนักขึ้นจนชุดเจ้าเปียกชุ่มไปครึ่งตัว',
+              choices: [
+                { text: 'รีบกลับถึงตำหนักและเปลี่ยนเสื้อผ้าทันที', next: 's3b', mins: 25, energy: 6 }
+              ]
+            },
+            s3a: {
+              title: 'ไออุ่นท่ามกลางสายฝน',
+              desc: 'ฮ่องเต้ทรงให้นางกำนัลนำผ้าขนหนูอุ่น ๆ มาซับผมให้เจ้าด้วยพระองค์เอง',
+              choices: [
+                { text: 'ยิ้มอย่างซาบซึ้งและเอนตัวพิงพระองค์', mins: 45, energy: 8, favorGain: 20, prestigeGain: 16, serveChance: 0.5, okText: 'บรรยากาศโรแมนติกท่ามกลางเสียงฝนทำให้หัวใจทั้งสองใกล้กันยิ่งขึ้น' }
+              ]
+            },
+            s3b: {
+              title: 'กลับตำหนักอย่างปลอดภัย',
+              desc: 'เจ้าได้จิบน้ำขิงอุ่น ๆ คลายหนาวที่ตำหนักของตน',
+              choices: [
+                { text: 'พักผ่อนเอาแรง', mins: 20, energy: -8, okText: 'ร่างกายกลับมาอบอุ่นและสดชื่นขึ้น' }
+              ]
+            }
+          }
+        }
+      ],
+
+      // อุทยานหลวง: 5 เรื่องเจาะจง หลากหลาย ไม่ซ้ำ
+      garden: [
+        {
+          id: 'gd_1',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'นกยูงขาวหลุดออกจากกรงในอุทยานหลวง',
+              desc: 'นกยูงขาวแสนสวยสยายปีกวิ่งเข้ามาเกาะขอบสระบัวใกล้ตัวเจ้า คนดูแลสวนกำลังวิ่งหน้าตื่นตามหา',
+              choices: [
+                { text: 'ยื่นขนมถั่วเขียวล่ออย่างนุ่มนวลแล้วส่งคืนคนดูแล', next: 's2a', mins: 20, energy: 4 },
+                { text: 'ลองจับปีกมันโดยตรงเพราะกลัวมันบินหนีไป', next: 's2b', mins: 15, energy: 5 }
+              ]
+            },
+            s2a: {
+              title: 'ความอ่อนโยนที่ผู้คนจดจำ',
+              desc: 'นกยูงยอมเดินตามอย่างว่าง่าย คนดูแลสวนซาบซึ้งใจมากและเล่าว่านี่คือสัตว์โปรดของพระสนมชั้นผู้ใหญ่',
+              choices: [
+                { text: 'ยิ้มรับคำขอบคุณแล้วเดินเล่นต่อริมสระ', next: 's3a', mins: 25, energy: 4 },
+                { text: 'ฝากคนดูแลนำไปมอบให้เจ้าของพร้อมคำอวยพร', next: 's3b', mins: 20, energy: 3 }
+              ]
+            },
+            s2b: {
+              title: 'ปีกนกยูงสะบัดแรง',
+              desc: 'นกยูงตกใจสะบัดปีกจนน้ำในสระกระเซ็นเปียกอาภรณ์ของเจ้า และหางนกหลุดติดมือมาหนึ่งเส้น',
+              choices: [
+                { text: 'รีบคืนหางนกให้คนดูแลและขอโทษอย่างสุภาพ', next: 's3b', mins: 20, energy: 4 },
+                { text: 'เก็บขนนกสีขาวไว้เป็นที่ระลึกเงียบ ๆ', next: 's3a', mins: 20, energy: 4 }
+              ]
+            },
+            s3a: { title: 'ลมเย็นริมสระบัว', desc: 'สายลมพัดผ่านดอกบัวบานสะพรั่ง เจ้าได้ใช้เวลาผ่อนคลายท่ามกลางธรรมชาติ', choices: [{ text: 'สูดอากาศบริสุทธิ์ก่อนกลับ', mins: 20, energy: 3, charmGain: 8, prestigeGain: 10, okText: 'ความงดงามของเจ้ากลมกลืนไปกับสวนหลวงอย่างน่ามอง' }] },
+            s3b: { title: 'ไมตรีเล็ก ๆ ในสวนหลวง', desc: 'ข่าวเรื่องน้ำใจของเจ้าถูกเล่าต่อกันในหมู่บริวาร', choices: [{ text: 'เดินกลับอย่างสง่างาม', mins: 15, energy: 2, prestigeGain: 14, favorGain: 6, okText: 'ชื่อเสียงด้านความเมตตาของเจ้าเริ่มเป็นที่พูดถึง' }] }
+          }
+        },
+        {
+          id: 'gd_2',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'หีบไม้สลักลายฝังอยู่ในพุ่มเหมย',
+              desc: 'ขณะเดินผ่านซุ้มดอกเหมย เจ้าสะดุดตากับหีบไม้เล็ก ๆ ที่ถูกซ่อนไว้ใต้กิ่งไม้แห้ง',
+              choices: [
+                { text: 'เปิดดูข้างในอย่างระมัดระวังไม่ให้ใครเห็น', next: 's2a', mins: 20, energy: 4 },
+                { text: 'เรียกนางกำนัลมาดูและส่งให้ขันทีเวรยาม', next: 's2b', mins: 15, energy: 3 }
+              ]
+            },
+            s2a: {
+              title: 'จดหมายลับในหีบไม้',
+              desc: 'ข้างในมีจดหมายลายมือแปลก ๆ เกี่ยวกับการนัดพบยามดึกของคนในวังหลัง',
+              choices: [
+                { text: 'เก็บจดหมายไว้ศึกษาเบื้องหลังเงียบ ๆ', next: 's3a', mins: 25, energy: 5 },
+                { text: 'เผาจดหมายทิ้งทันทีเพื่อไม่ให้พัวพัน', next: 's3b', mins: 15, energy: 2 }
+              ]
+            },
+            s2b: {
+              title: 'ไม่รับของต้องสงสัย',
+              desc: 'ขันทีเวรยามรับหีบไปตรวจสอบต่อและชมว่าเจ้าไม่ลุ่มหลงของแปลกปลอม',
+              choices: [
+                { text: 'พยักหน้ารับแล้วเดินต่อ', next: 's3b', mins: 15, energy: 2 }
+              ]
+            },
+            s3a: { title: 'ความลับหนึ่งชิ้นในมือ', desc: 'ข้อมูลลับในมือทำให้เจ้าเข้าใจเกมอำนาจในวังหลังลึกซึ้งขึ้น', choices: [{ text: 'จดจำไว้ในใจอย่างเงียบเชียบ', mins: 20, energy: 4, wisdomGain: 12, prestigeGain: 12, okText: 'ปัญญาและไหวพริบของเจ้าก้าวหน้าไปอีกขั้น' }] },
+            s3b: { title: 'เดินออกจากสวนอย่างปลอดภัย', desc: 'เจ้าไม่ได้เข้าไปพัวพันกับเรื่องวุ่นวายใด ๆ ในวันนี้', choices: [{ text: 'กลับเรือนด้วยความสบายใจ', mins: 15, energy: 2, wisdomGain: 6, prestigeGain: 10, okText: 'การรู้จักถอยในเวลาที่ควรทำให้เจ้าปลอดภัย' }] }
+          }
+        },
+        {
+          id: 'gd_3',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'เสียงพิณแว่วมาจากศาลาไม้ไผ่',
+              desc: 'เสียงพิณกังวานเศร้าสร้อยดังลอยมาตามสายลม มีสตรีในชุดสีเข้มกำลังนั่งดีดอยู่เพียงลำพัง',
+              choices: [
+                { text: 'เดินเข้าไปร่วมสนทนาเรื่องบทเพลงอย่างสุภาพ', next: 's2a', mins: 25, energy: 5 },
+                { text: 'ยืนฟังเงียบ ๆ อยู่ห่าง ๆ แล้วเดินเลี่ยงไป', next: 's2b', mins: 15, energy: 2 }
+              ]
+            },
+            s2a: {
+              title: 'บทสนทนาใต้ร่มไผ่',
+              desc: 'สตรีผู้นั้นเงยหน้าขึ้นมองเจ้าด้วยสายตาแฝงนัย "เจ้าก็เข้ามาฟังเพลงเศร้าของคนตกอับด้วยหรือ?"',
+              choices: [
+                { text: 'ปลอบใจเธอด้วยถ้อยคำอ่อนโยนและให้กำลังใจ', next: 's3a', mins: 25, energy: 5 },
+                { text: 'เอ่ยชมทักษะการดีดพิณแล้วขอตัวลา', next: 's3b', mins: 15, energy: 3 }
+              ]
+            },
+            s2b: {
+              title: 'ปล่อยให้ความเงียบทำงาน',
+              desc: 'เจ้าไม่ได้รบกวนความเป็นส่วนตัวของใครและเดินชมดอกไม้ต่อ',
+              choices: [
+                { text: 'เดินต่อจนทั่วสวน', next: 's3b', mins: 20, energy: 3 }
+              ]
+            },
+            s3a: { title: 'มิตรภาพที่คาดไม่ถึง', desc: 'คำปลอบใจของเจ้าทำให้เธอรู้สึกผ่อนคลายและจดจำน้ำใจนี้ไว้', choices: [{ text: 'กล่าวลากันด้วยดี', mins: 20, energy: 3, charmGain: 8, favorGain: 8, prestigeGain: 10, okText: 'เจ้าได้ผูกไมตรีกับคนในวังเพิ่มอีกหนึ่งคน' }] },
+            s3b: { title: 'ยามบ่ายอันเงียบสงบ', desc: 'สวนหลวงยามนี้เงียบสงบเหมาะแก่การทบทวนความคิด', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 2, charmGain: 6, prestigeGain: 8, okText: 'ได้พักสายตาและผ่อนคลายจิตใจ' }] }
+          }
+        },
+        {
+          id: 'gd_4',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'ถุงเงินตกอยู่บนสะพานหินหยก',
+              desc: 'กลางสะพานข้ามลำธารมีถุงผ้าไหมปักลายมังกรตกอยู่ ดูเหมือนเป็นของคนในตำหนักชั้นสูง',
+              choices: [
+                { text: 'เก็บขึ้นมามอบให้ขันทีดูแลอุทยานเพื่อประกาศหาเจ้าของ', next: 's2a', mins: 20, energy: 4 },
+                { text: 'เปิดดูข้างในก่อนตัดสินใจว่าจะทำอย่างไร', next: 's2b', mins: 15, energy: 4 }
+              ]
+            },
+            s2a: {
+              title: 'ความซื่อสัตย์ที่เห็นได้ชัด',
+              desc: 'ขันทีรับถุงผ้าไปด้วยความโล่งใจเพราะเจ้าของกำลังตามหาอยู่พอดี',
+              choices: [
+                { text: 'รอรับคำขอบคุณแล้วเดินจากไป', next: 's3a', mins: 20, energy: 3 }
+              ]
+            },
+            s2b: {
+              title: 'ข้างในมีหยกแกะสลักและตำลึง',
+              desc: 'ในถุงมีตำลึงจำนวนหนึ่งและป้ายหยกสลักอักษรเฉพาะตำหนัก',
+              choices: [
+                { text: 'รีบนำไปคืนเจ้าของทันทีเพื่อสร้างบุญคุณ', next: 's3a', mins: 25, energy: 5 },
+                { text: 'หยิบตำลึงออกมานิดหน่อยแล้ววางถุงไว้ที่เดิม', next: 's3b', mins: 20, energy: 4 }
+              ]
+            },
+            s3a: { title: 'ได้รับความไว้วางใจ', desc: 'การคืนของมีค่าทำให้เจ้าดูน่าเชื่อถือในสายตาผู้คน', choices: [{ text: 'เดินกลับเรือนด้วยความภาคภูมิใจ', mins: 20, energy: 3, prestigeGain: 18, favorGain: 8, okText: 'บารมีและความน่าเชื่อถือของเจ้าเพิ่มขึ้น' }] },
+            s3b: { title: 'รอดพ้นสายตาผู้คนไปได้', desc: 'เจ้าได้ตำลึงติดมือมาเล็กน้อยแต่ต้องระวังตัวมากขึ้น', choices: [{ text: 'รีบกลับตำหนัก', mins: 15, energy: 3, moneyGain: 35, prestigeGain: -6, okText: 'ได้ตำลึงเพิ่มมาแต่ต้องคอยระวังไม่ให้ใครจับได้' }] }
+          }
+        },
+        {
+          id: 'gd_5',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'ต้นโบตั๋นต้นโปรดถูกตัดกิ่ง',
+              desc: 'คุณพบว่าต้นโบตั๋นสีแดงเพลิงริมทางเดินถูกตัดกิ่งทิ้งอย่างไม่ใยดี',
+              choices: [
+                { text: 'สอบถามคนสวนถึงสาเหตุที่เกิดขึ้น', next: 's2a', mins: 20, energy: 4 },
+                { text: 'เก็บกิ่งโบตั๋นที่ร่วงมาปักแจกันให้ดูสวยงาม', next: 's2b', mins: 20, energy: 4 }
+              ]
+            },
+            s2a: {
+              title: 'เบื้องหลังการตัดกิ่งไม้',
+              desc: 'คนสวนกระซิบว่ามีคนจงใจแกล้งทำลายของโปรดของคู่แข่งเพื่อยั่วยุอารมณ์',
+              choices: [
+                { text: 'เตือนคนสวนให้ระวังปากคำแล้วเดินจากมา', next: 's3a', mins: 20, energy: 3 }
+              ]
+            },
+            s2b: {
+              title: 'เปลี่ยนวิกฤตเป็นความงาม',
+              desc: 'กิ่งโบตั๋นที่จัดอย่างประณีตดูงดงามจนผู้คนที่เดินผ่านยังต้องเหลียวมอง',
+              choices: [
+                { text: 'ถือกลับตำหนักไปด้วยรอยยิ้ม', next: 's3b', mins: 20, energy: 4 }
+              ]
+            },
+            s3a: { title: 'รู้ทันเล่ห์เหลี่ยมในสวน', desc: 'เจ้าเห็นว่าแม้แต่เรื่องดอกไม้ในวังหลวงก็แฝงความขัดแย้ง', choices: [{ text: 'กลับเรือนอย่างระมัดระวัง', mins: 15, energy: 2, wisdomGain: 8, prestigeGain: 10, okText: 'เจ้ามองเกมในวังหลังได้ทะลุปรุโปร่งขึ้น' }] },
+            s3b: { title: 'ความงามที่สดใส', desc: 'ดอกโบตั๋นช่วยแต่งแต้มสีสันให้วันของเจ้าสดใสขึ้น', choices: [{ text: 'วางแจกันในตำหนัก', mins: 15, energy: 2, charmGain: 10, prestigeGain: 10, okText: 'เสน่ห์และความอ่อนช้อยของเจ้าโดดเด่นขึ้น' }] }
+          }
+        }
+      ],
+
+      // ตำหนักคุนหนิงกง: 5 เรื่องเจาะจง ไม่ซ้ำ
+      kunning: [
+        {
+          id: 'kn_1',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'การตรวจตราบัญชีเครื่องประดับของตำหนักหงส์',
+              desc: 'นางกำนัลอาวุโสกำลังตรวจนับปิ่นทองและผ้าไหมในห้องเก็บของหน้าคุนหนิงกง',
+              choices: [
+                { text: 'เข้าไปช่วยตรวจนับอย่างละเอียดและเรียบร้อย', next: 's2a', mins: 25, energy: 5 },
+                { text: 'ยืนรอคารวะอยู่ด้านนอกอย่างเงียบ ๆ', next: 's2b', mins: 15, energy: 2 }
+              ]
+            },
+            s2a: {
+              title: 'ตัวเลขที่คลาดเคลื่อนหนึ่งรายการ',
+              desc: 'คุณพบว่าบัญชีจดไว้ไม่ตรงกับของจริงอยู่หนึ่งชิ้นเล็ก ๆ',
+              choices: [
+                { text: 'ชี้แจงอย่างนุ่มนวลเพื่อให้แก้ไขให้ถูกต้อง', next: 's3a', mins: 20, energy: 4 },
+                { text: 'ทำเป็นมองไม่เห็นเพื่อไม่ให้ใครเสียหน้า', next: 's3b', mins: 15, energy: 3 }
+              ]
+            },
+            s2b: {
+              title: 'รอคอยอย่างสำรวม',
+              desc: 'เจ้าวางตัวนิ่งสงบไม่ส่งเสียงรบกวนงานของตำหนัก',
+              choices: [
+                { text: 'ย่อกายคารวะเมื่อถึงเวลาอันสมควร', next: 's3b', mins: 15, energy: 2 }
+              ]
+            },
+            s3a: { title: 'ความแม่นยำที่เป็นที่ยอมรับ', desc: 'การทำงานอย่างรอบคอบทำให้เจ้าดูมีความสามารถ', choices: [{ text: 'ขอตัวกลับตำหนัก', mins: 20, energy: 3, wisdomGain: 10, prestigeGain: 18, okText: 'บารมีและความน่าเชื่อถือของเจ้าเพิ่มขึ้น' }] },
+            s3b: { title: 'ผ่านพ้นไปด้วยความเรียบร้อย', desc: 'ไม่มีเรื่องบาดหมางเกิดขึ้นในวันนี้', choices: [{ text: 'กลับตำหนักของตน', mins: 15, energy: 2, prestigeGain: 12, okText: 'รักษาระยะห่างและมารยาทได้อย่างเหมาะสม' }] }
+          }
+        },
+        {
+          id: 'kn_2',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'พระสนมยศรองกว่ามาขอความช่วยเหลือ',
+              desc: 'หน้าคุนหนิงกงมีพระสนมยศต่ำกว่ากำลังยืนกังวลใจเรื่องการถวายของขวัญ',
+              choices: [
+                { text: 'ให้คำแนะนำเรื่องธรรมเนียมปฏิบัติอย่างใจเย็น', next: 's2a', mins: 20, energy: 4 },
+                { text: 'เดินผ่านไปโดยไม่เข้าไปยุ่งเกี่ยว', next: 's2b', mins: 15, energy: 2 }
+              ]
+            },
+            s2a: {
+              title: 'คำแนะนำที่มีน้ำหนัก',
+              desc: 'เธอฟังคำแนะนำของเจ้าอย่างตั้งใจและรู้สึกอุ่นใจขึ้นมาก',
+              choices: [
+                { text: 'อวยพรให้เธอผ่านพ้นไปได้ด้วยดี', next: 's3a', mins: 15, energy: 3 }
+              ]
+            },
+            s2b: {
+              title: 'รักษาระยะห่างในวังหลัง',
+              desc: 'เจ้าเลือกไม่เข้าไปแทรกแซงเรื่องของผู้อื่น',
+              choices: [
+                { text: 'เดินต่ออย่างสงบ', next: 's3b', mins: 15, energy: 2 }
+              ]
+            },
+            s3a: { title: 'บารมีของผู้มีประสบการณ์', desc: 'การช่วยเหลืออย่างพอดีทำให้คนรุ่นน้องเคารพเจ้า', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 3, prestigeGain: 18, wisdomGain: 6, okText: 'บารมีในวังหลังของเจ้าเพิ่มขึ้น' }] },
+            s3b: { title: 'สงบนิ่งดุจผืนน้ำ', desc: 'เจ้าไม่สร้างเรื่องวุ่นวายให้ตัวเอง', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 2, wisdomGain: 7, prestigeGain: 10, okText: 'ความสุขุมช่วยให้เจ้าเอาตัวรอดได้เสมอ' }] }
+          }
+        },
+        {
+          id: 'kn_3',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'พิธีถวายคำนับยามสาย',
+              desc: 'เหล่าพระสนมรวมตัวกันที่ลานหน้าคุนหนิงกงเพื่อถวายความเคารพตามธรรมเนียม',
+              choices: [
+                { text: 'ยืนอยู่แถวหน้าอย่างสง่างามและสำรวม', next: 's2a', mins: 25, energy: 5 },
+                { text: 'ยืนอยู่ด้านข้างอย่างถ่อมตนไม่แย่งซีนใคร', next: 's2b', mins: 20, energy: 3 }
+              ]
+            },
+            s2a: {
+              title: 'สายตาที่จับจ้อง',
+              desc: 'ท่วงท่าการย่อกายและสายตาของเจ้าเป็นที่สังเกตของผู้คนรอบข้าง',
+              choices: [
+                { text: 'รักษาสีหน้ายิ้มแย้มอย่างสงบนิ่ง', next: 's3a', mins: 20, energy: 4 }
+              ]
+            },
+            s2b: {
+              title: 'ความสงบที่กลมกลืน',
+              desc: 'เจ้าไม่ดึงความสนใจเกินจำเป็นและปฏิบัติตามขั้นตอนครบถ้วน',
+              choices: [
+                { text: 'เสร็จสิ้นพิธีอย่างเรียบร้อย', next: 's3b', mins: 15, energy: 2 }
+              ]
+            },
+            s3a: { title: 'สง่างามสมฐานะ', desc: 'บารมีของเจ้าฉายชัดท่ามกลางเหล่าสตรีวังหลัง', choices: [{ text: 'เดินทางกลับ', mins: 20, energy: 4, prestigeGain: 22, charmGain: 5, okText: 'บารมีของเจ้าพุ่งสูงขึ้นอย่างเห็นได้ชัด' }] },
+            s3b: { title: 'เรียบร้อยไร้มลทิน', desc: 'พิธีผ่านไปอย่างราบรื่นไม่มีข้อผิดพลาด', choices: [{ text: 'เดินทางกลับ', mins: 15, energy: 2, prestigeGain: 14, wisdomGain: 6, okText: 'ความรอบคอบช่วยให้เจ้าผ่านวันนี้ไปได้สวย' }] }
+          }
+        },
+        {
+          id: 'kn_4',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'เสียงซุบซิบเรื่องเครื่องหอมประจำฤดู',
+              desc: 'นางกำนัลสองคนกำลังกระซิบกันเรื่องกลิ่นกำยานที่เปลี่ยนไปในตำหนัก',
+              choices: [
+                { text: 'เดินเข้าไปสอบถามรายละเอียดอย่างเปิดเผย', next: 's2a', mins: 20, energy: 4 },
+                { text: 'ฟังผ่าน ๆ แล้วเดินกลับเรือน', next: 's2b', mins: 15, energy: 2 }
+              ]
+            },
+            s2a: {
+              title: 'เบาะแสเล็ก ๆ น้อย ๆ',
+              desc: 'เจ้าได้รู้ว่าส่วนผสมบางอย่างถูกเปลี่ยนไปจากสูตรเดิม',
+              choices: [
+                { text: 'นำไปเปรียบเทียบกับความรู้ที่เจ้ามี', next: 's3a', mins: 20, energy: 4 }
+              ]
+            },
+            s2b: {
+              title: 'ไม่เก็บข่าวลือมาใส่ใจ',
+              desc: 'เจ้าเลือกที่จะไม่ต่อความยาวสาวความยืด',
+              choices: [
+                { text: 'กลับตำหนักของตน', next: 's3b', mins: 15, energy: 2 }
+              ]
+            },
+            s3a: { title: 'จับสังเกตได้เฉียบคม', desc: 'เจ้าเริ่มเข้าใจความเปลี่ยนแปลงเล็ก ๆ น้อย ๆ ในวังหลัง', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 3, wisdomGain: 11, prestigeGain: 12, okText: 'สติปัญญาของเจ้าเฉียบคมขึ้น' }] },
+            s3b: { title: 'สงบสุขในตำหนัก', desc: 'เจ้าใช้เวลาที่เหลืออย่างสงบ', choices: [{ text: 'พักผ่อน', mins: 15, energy: 2, prestigeGain: 10, okText: 'วันนี้นับว่าเรียบร้อยดี' }] }
+          }
+        },
+        {
+          id: 'kn_5',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'การจัดวางม่านแพรต้อนรับแขก',
+              desc: 'ก่อนมีแขกมาเยือน เจ้าได้แวะผ่านมาเห็นการจัดวางฉากกั้นและม่านไหม',
+              choices: [
+                { text: 'ช่วยจัดปรับมุมม่านให้รับกับแสงสว่างอย่างพอดี', next: 's2a', mins: 20, energy: 4 },
+                { text: 'ชมความสวยงามแล้วเดินผ่านไป', next: 's2b', mins: 15, energy: 2 }
+              ]
+            },
+            s2a: {
+              title: 'รสนิยมที่ละเอียดอ่อน',
+              desc: 'มุมห้องดูโปร่งและงดงามขึ้นทันตาเห็น',
+              choices: [
+                { text: 'ยิ้มพอใจกับผลงานเล็ก ๆ นี้', next: 's3a', mins: 15, energy: 3 }
+              ]
+            },
+            s2b: {
+              title: 'เดินชมบรรยากาศ',
+              desc: 'เจ้าไม่ได้เข้าไปแทรกแซงการจัดเตรียม',
+              choices: [
+                { text: 'กลับเรือน', next: 's3b', mins: 15, energy: 2 }
+              ]
+            },
+            s3a: { title: 'สายตาด้านศิลปะ', desc: 'รสนิยมและความประณีตของเจ้าเป็นที่กล่าวถึง', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 3, charmGain: 8, prestigeGain: 15, okText: 'เสน่ห์และบารมีเพิ่มขึ้นพร้อมกัน' }] },
+            s3b: { title: 'ผ่านไปด้วยดี', desc: 'ไม่มีเหตุการณ์ใดรบกวนเจ้า', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 2, prestigeGain: 10, okText: 'วันนี้อากาศดีและสงบเรียบร้อย' }] }
+          }
+        }
+      ],
+
+      // ว่าราชการหกตำหนัก (ตอนเป็นฮองเฮา): 5 เรื่องเจาะจง ไม่ซ้ำ
+      empress_court: [
+        {
+          id: 'ec_1',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'ข้อพิพาทเรื่องการแย่งชิงของกำนัลพระราชทาน',
+              desc: 'พระสนมสองตำหนักถวายฎีการ้องเรียนเรื่องการแบ่งของกำนัลจากแดนใต้',
+              choices: [
+                { text: 'แบ่งสรรตามลำดับขั้นและผลงานอย่างโปร่งใส', next: 's2a', mins: 25, energy: 5 },
+                { text: 'เรียกทั้งสองฝ่ายมาไกล่เกลี่ยต่อหน้าด้วยตนเอง', next: 's2b', mins: 25, energy: 6 }
+              ]
+            },
+            s2a: { title: 'กติกาชัดเจนไร้ข้อโต้แย้ง', desc: 'ทุกฝ่ายเห็นพ้องในเกณฑ์ที่ยุติธรรม', choices: [{ text: 'ลงนามอนุมัติคำสั่ง', next: 's3a', mins: 20, energy: 4 }] },
+            s2b: { title: 'เผชิญหน้ากลางตำหนักหงส์', desc: 'บรรยากาศตึงเครียดเล็กน้อยก่อนที่เจ้าจะวางกฎเหล็ก', choices: [{ text: 'ตัดสินเด็ดขาดและยุติข้อพิพาท', next: 's3b', mins: 20, energy: 5 }] },
+            s3a: { title: 'บารมีฮองเฮาเป็นที่ยอมรับ', desc: 'วังหลังสงบเรียบร้อยใต้การดูแลของเจ้า', choices: [{ text: 'ปิดการว่าราชการวันนี้', mins: 20, energy: 4, prestigeGain: 35, wisdomGain: 12, okText: 'บารมีและปัญญาของฮองเฮาเป็นที่เคารพทั่ววังหลัง' }] },
+            s3b: { title: 'อำนาจเด็ดขาดของประมุขวังหลัง', desc: 'ไม่มีผู้ใดกล้าขัดคำสั่งของฮองเฮาอีก', choices: [{ text: 'กลับห้องประทับ', mins: 20, energy: 4, prestigeGain: 40, favorGain: 10, okText: 'ฮ่องเต้ทรงชื่นชมการคุมวังหลังของเจ้าอย่างมาก' }] }
+          }
+        },
+        {
+          id: 'ec_2',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'การปรับลดงบจัดเลี้ยงฟุ่มเฟือย',
+              desc: 'ถึงเวลาตรวจงบประมาณประจำเดือนของตำหนักต่าง ๆ ในวังหลัง',
+              choices: [
+                { text: 'ลดงานเลี้ยงที่ไม่จำเป็นและเพิ่มงบสวัสดิการ', next: 's2a', mins: 25, energy: 5 },
+                { text: 'คงงบเดิมไว้เพื่อให้วังหลังดูยิ่งใหญ่', next: 's2b', mins: 20, energy: 4 }
+              ]
+            },
+            s2a: { title: 'เสียงชื่นชมจากผู้คน', desc: 'นางกำนัลและพระสนมชั้นผู้น้อยต่างซาบซึ้ง', choices: [{ text: 'บันทึกงบประมาณใหม่', next: 's3a', mins: 20, energy: 4 }] },
+            s2b: { title: 'ความหรูหราที่ต้องแลก', desc: 'บรรยากาศงานเลี้ยงยังหรูหราเช่นเคย', choices: [{ text: 'ปิดบัญชีประจำเดือน', next: 's3b', mins: 15, energy: 3 }] },
+            s3a: { title: 'ฮองเฮาผู้ทรงคุณธรรม', desc: 'ชื่อเสียงด้านการบริหารของเจ้าเลื่องลือไปไกล', choices: [{ text: 'กลับตำหนัก', mins: 20, energy: 4, prestigeGain: 38, wisdomGain: 14, favorGain: 12, okText: 'ทั้งบารมี ความโปรดปราน และปัญญาต่างเพิ่มขึ้น' }] },
+            s3b: { title: 'รักษามาตรฐานราชสำนัก', desc: 'ทุกอย่างเป็นไปตามแบบแผนเดิม', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 3, prestigeGain: 25, okText: 'รักษาระเบียบเดิมไว้อย่างมั่นคง' }] }
+          }
+        },
+        {
+          id: 'ec_3',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'รายงานความประพฤติของเหล่าพระสนม',
+              desc: 'หัวหน้าขันทีนำรายงานความเคลื่อนไหวในแต่ละตำหนักมาถวาย',
+              choices: [
+                { text: 'อ่านอย่างละเอียดและเรียกคนที่ทำผิดมาตักเตือน', next: 's2a', mins: 25, energy: 5 },
+                { text: 'เก็บรายงานไว้พิจารณาเงียบ ๆ', next: 's2b', mins: 20, energy: 4 }
+              ]
+            },
+            s2a: { title: 'คุมเข้มกฎมณเฑียรบาล', desc: 'ผู้ที่ทำผิดระเบียบถูกตักเตือนอย่างเหมาะสม', choices: [{ text: 'สั่งให้ปรับปรุงตัว', next: 's3a', mins: 20, energy: 4 }] },
+            s2b: { title: 'รู้เท่าทันทุกความเคลื่อนไหว', desc: 'เจ้าเก็บข้อมูลไว้ใช้ในจังหวะที่เหมาะสม', choices: [{ text: 'พับรายงานเก็บ', next: 's3b', mins: 15, energy: 3 }] },
+            s3a: { title: 'วังหลังเป็นระเบียบเรียบร้อย', desc: 'ไม่มีใครกล้าฝ่าฝืนกฎง่าย ๆ', choices: [{ text: 'กลับตำหนัก', mins: 20, energy: 4, prestigeGain: 36, wisdomGain: 12, okText: 'บารมีของฮองเฮาแข็งแกร่งยิ่งขึ้น' }] },
+            s3b: { title: 'กุมไพ่เหนือกว่าในเงามืด', desc: 'เจ้ากุมข้อมูลสำคัญของวังหลังไว้ในมือ', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 3, wisdomGain: 16, prestigeGain: 28, okText: 'ปัญญาและบารมีของเจ้าเพิ่มสูงขึ้น' }] }
+          }
+        },
+        {
+          id: 'ec_4',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'คัดเลือกนางกำนัลรับใช้ตำหนักใหญ่',
+              desc: 'มีรายชื่อนางกำนัลใหม่ที่ผ่านการฝึกอบรมเบื้องต้นเสนอให้พิจารณา',
+              choices: [
+                { text: 'สัมภาษณ์ด้วยตนเองเพื่อดูไหวพริบและความซื่อสัตย์', next: 's2a', mins: 25, energy: 5 },
+                { text: 'มอบหมายให้หัวหน้าขันทีคัดเลือกตามเกณฑ์', next: 's2b', mins: 15, energy: 3 }
+              ]
+            },
+            s2a: { title: 'เลือกคนตรงกับงาน', desc: 'เจ้าได้คนที่มีฝีมือและจิตใจมั่นคง', choices: [{ text: 'บรรจุเข้าประจำตำแหน่ง', next: 's3a', mins: 20, energy: 4 }] },
+            s2b: { title: 'มอบหมายงานตามระบบ', desc: 'ทุกอย่างดำเนินไปตามขั้นตอนปกติ', choices: [{ text: 'รับทราบรายงาน', next: 's3b', mins: 15, energy: 2 }] },
+            s3a: { title: 'ทีมงานที่ไว้ใจได้', desc: 'คนสนิทของเจ้าทำงานได้อย่างไร้ที่ติ', choices: [{ text: 'กลับตำหนัก', mins: 20, energy: 4, prestigeGain: 34, wisdomGain: 12, okText: 'บารมีและปัญญาเพิ่มขึ้น' }] },
+            s3b: { title: 'เรียบร้อยตามแบบแผน', desc: 'งานเสร็จสิ้นตามเวลาที่กำหนด', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 2, prestigeGain: 24, okText: 'บารมีเพิ่มขึ้น' }] }
+          }
+        },
+        {
+          id: 'ec_5',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'เตรียมการต้อนรับเทศกาลสำคัญในวังหลวง',
+              desc: 'ใกล้ถึงเทศกาลใหญ่ เจ้าต้องดูแลความพร้อมของทุกตำหนัก',
+              choices: [
+                { text: 'ตรวจความพร้อมของเครื่องประดับและชุดพิธีการ', next: 's2a', mins: 25, energy: 5 },
+                { text: 'หารือร่วมกับฮ่องเต้เรื่องกำหนดการพิธี', next: 's2b', mins: 25, energy: 5 }
+              ]
+            },
+            s2a: { title: 'ทุกอย่างพร้อมสรรพ', desc: 'เครื่องใช้และชุดพิธีการถูกจัดเตรียมครบถ้วน', choices: [{ text: 'สั่งการให้รักษาความเรียบร้อย', next: 's3a', mins: 20, energy: 4 }] },
+            s2b: { title: 'เคียงข้างฮ่องเต้ในราชกิจ', desc: 'ฮ่องเต้ทรงปรึกษาหารือกับเจ้าอย่างไว้วางพระทัย', choices: [{ text: 'ทูลเสนอความเห็นอย่างเหมาะสม', next: 's3b', mins: 20, energy: 4 }] },
+            s3a: { title: 'เกียรติยศแห่งคุนหนิงกง', desc: 'งานพิธีเตรียมพร้อมอย่างสมบูรณ์แบบ', choices: [{ text: 'กลับตำหนัก', mins: 20, energy: 4, prestigeGain: 40, charmGain: 8, okText: 'บารมีและเสน่ห์ของฮองเฮาโดดเด่นยิ่งนัก' }] },
+            s3b: { title: 'คู่บารมีแห่งราชบัลลังก์', desc: 'ความสัมพันธ์กับฮ่องเต้แน่นแฟ้นยิ่งขึ้น', choices: [{ text: 'กลับตำหนัก', mins: 20, energy: 4, favorGain: 18, prestigeGain: 38, okText: 'ความโปรดปรานและบารมีพุ่งสูงขึ้น' }] }
+          }
+        }
+      ],
+
+      // หอตำราหลวง: 5 เรื่องเจาะจง ไม่ซ้ำ
+      library: [
+        {
+          id: 'lb_1',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'ม้วนตำราสมุนไพรโบราณที่ซ่อนอยู่หลังชั้นหนังสือ',
+              desc: 'เจ้าพบม้วนผ้าเก่าแก่ที่บันทึกเรื่องพืชสมุนไพรทั้งคุณและโทษในวังหลัง',
+              choices: [
+                { text: 'คัดลอกสูตรสมุนไพรถอนพิษเก็บไว้ศึกษา', next: 's2a', mins: 30, energy: 6 },
+                { text: 'วางกลับไว้ที่เดิมเพราะกลัวผิดกฎหอตำรา', next: 's2b', mins: 15, energy: 2 }
+              ]
+            },
+            s2a: { title: 'จดบันทึกอย่างละเอียด', desc: 'ความรู้เรื่องพิษและยาแก้พิษเริ่มชัดเจนขึ้น', choices: [{ text: 'ทบทวนความเข้าใจให้แม่นยำ', next: 's3a', mins: 20, energy: 4 }] },
+            s2b: { title: 'เคารพกฎหอตำรา', desc: 'เจ้าเลือกอ่านตำราทั่วไปตามปกติ', choices: [{ text: 'อ่านตำราประวัติศาสตร์ต่อ', next: 's3b', mins: 20, energy: 3 }] },
+            s3a: { title: 'เกราะป้องกันด้วยสติปัญญา', desc: 'ความรู้ที่ได้จะช่วยให้เจ้ารู้เท่าทันแผนร้ายมากขึ้น', choices: [{ text: 'กลับตำหนัก', mins: 20, energy: 4, wisdomGain: 16, prestigeGain: 10, okText: 'ปัญญาของเจ้าเพิ่มขึ้นอย่างมาก' }] },
+            s3b: { title: 'ความรู้เพิ่มเติมยามบ่าย', desc: 'เจ้าได้เก็บเกี่ยวความรู้ใหม่ ๆ กลับไป', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 3, wisdomGain: 9, prestigeGain: 8, okText: 'ปัญญาเพิ่มขึ้นเล็กน้อย' }] }
+          }
+        },
+        {
+          id: 'lb_2',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'พบบันทึกเก่าของสตรีวังหลังในอดีต',
+              desc: 'สมุดบันทึกเก่าเล่าถึงวิธีวางตัวของพระสนมที่รอดพ้นจากความขัดแย้งมาได้',
+              choices: [
+                { text: 'วิเคราะห์กลยุทธ์ในบันทึกอย่างจริงจัง', next: 's2a', mins: 25, energy: 5 },
+                { text: 'อ่านผ่าน ๆ เพื่อเป็นความรู้รอบตัว', next: 's2b', mins: 15, energy: 3 }
+              ]
+            },
+            s2a: { title: 'ถอดบทเรียนจากอดีต', desc: 'เจ้าเห็นรูปแบบความขัดแย้งที่มักเกิดขึ้นซ้ำในวังหลัง', choices: [{ text: 'จดสรุปหลักสำคัญลงสมุดส่วนตัว', next: 's3a', mins: 20, energy: 4 }] },
+            s2b: { title: 'ผ่อนคลายในห้องสมุด', desc: 'บรรยากาศเงียบสงบช่วยให้จิตใจนิ่งขึ้น', choices: [{ text: 'ปิดเล่มตำรา', next: 's3b', mins: 15, energy: 2 }] },
+            s3a: { title: 'มองเกมได้ขาดขึ้น', desc: 'ไหวพริบและการอ่านคนของเจ้าคมขึ้นมาก', choices: [{ text: 'กลับตำหนัก', mins: 20, energy: 4, wisdomGain: 15, prestigeGain: 12, okText: 'ปัญญาและบารมีเพิ่มขึ้น' }] },
+            s3b: { title: 'วันอันเงียบสงบในหอตำรา', desc: 'เจ้าได้ใช้เวลาว่างอย่างคุ้มค่า', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 2, wisdomGain: 8, okText: 'ปัญญาเพิ่มขึ้น' }] }
+          }
+        },
+        {
+          id: 'lb_3',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'หมึกฝนกลิ่นดอกไม้จากแดนใต้',
+              desc: 'ผู้ดูแลหอตำรานำแท่งหมึกพิเศษมาให้ลองใช้คัดอักษร',
+              choices: [
+                { text: 'คัดบทกวีสั้น ๆ ด้วยความตั้งใจ', next: 's2a', mins: 25, energy: 5 },
+                { text: 'ลองวาดภาพทิวทัศน์ภูเขาและสายน้ำ', next: 's2b', mins: 25, energy: 5 }
+              ]
+            },
+            s2a: { title: 'ลายมือที่งดงามและมั่นคง', desc: 'ตัวอักษรเรียงตัวสวยงามน่ามอง', choices: [{ text: 'ผึ่งหมึกให้แห้ง', next: 's3a', mins: 15, energy: 3 }] },
+            s2b: { title: 'ภาพวาดที่เปี่ยมอารมณ์', desc: 'ฝีแปรงของเจ้าถ่ายทอดบรรยากาศได้ละมุนละไม', choices: [{ text: 'เก็บภาพไว้อย่างดี', next: 's3b', mins: 15, energy: 3 }] },
+            s3a: { title: 'อักษรศาสตร์ชั้นสูง', desc: 'ทักษะด้านอักษรและปัญญาของเจ้าโดดเด่นขึ้น', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 3, wisdomGain: 14, prestigeGain: 12, okText: 'ปัญญาและบารมีเพิ่มขึ้น' }] },
+            s3b: { title: 'ศิลปะแห่งพู่กัน', desc: 'ความละเมียดละไมของเจ้าเป็นที่ชื่นชม', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 3, charmGain: 8, wisdomGain: 10, okText: 'เสน่ห์และปัญญาเพิ่มขึ้น' }] }
+          }
+        },
+        {
+          id: 'lb_4',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'ถกประเด็นประวัติศาสตร์กับบัณฑิตประจำหอ',
+              desc: 'เกิดการสนทนาเรื่องเหตุการณ์สำคัญในประวัติศาสตร์ราชวงศ์',
+              choices: [
+                { text: 'แสดงความเห็นอย่างมีเหตุผลและสุภาพ', next: 's2a', mins: 25, energy: 5 },
+                { text: 'รับฟังอย่างตั้งใจโดยไม่โต้แย้ง', next: 's2b', mins: 20, energy: 3 }
+              ]
+            },
+            s2a: { title: 'มุมมองที่น่าสนใจ', desc: 'บทสนทนาแลกเปลี่ยนมุมมองเป็นไปอย่างลึกซึ้ง', choices: [{ text: 'สรุปประเด็นสำคัญร่วมกัน', next: 's3a', mins: 15, energy: 3 }] },
+            s2b: { title: 'ซึมซับข้อมูลใหม่', desc: 'เจ้าได้ฟังเรื่องเล่าที่ไม่เคยรู้มาก่อน', choices: [{ text: 'ขอบคุณผู้เล่า', next: 's3b', mins: 15, energy: 2 }] },
+            s3a: { title: 'ภูมิปัญญาที่เฉียบคม', desc: 'ความรอบรู้ของเจ้าเป็นที่ประทับใจ', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 3, wisdomGain: 15, prestigeGain: 14, okText: 'ปัญญาและบารมีเพิ่มขึ้น' }] },
+            s3b: { title: 'เก็บเกี่ยวความรู้เงียบ ๆ', desc: 'เจ้าได้เพิ่มพูนความรู้ในวันนี้', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 2, wisdomGain: 9, okText: 'ปัญญาเพิ่มขึ้น' }] }
+          }
+        },
+        {
+          id: 'lb_5',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'ตำราการปรุงชาและโอสถบำรุงร่างกาย',
+              desc: 'เจ้าเปิดเจอกลุ่มตำราที่กล่าวถึงการดูแลสุขภาพสตรีในวังหลวง',
+              choices: [
+                { text: 'จดสูตรชาบำรุงเลือดและคลายเครียด', next: 's2a', mins: 25, energy: 5 },
+                { text: 'อ่านเรื่องการปรับสมดุลธาตุตามฤดูกาล', next: 's2b', mins: 25, energy: 5 }
+              ]
+            },
+            s2a: { title: 'สูตรชาที่เป็นประโยชน์', desc: 'เจ้าสามารถนำไปชงดื่มเองในตำหนักได้', choices: [{ text: 'จดส่วนผสมลงบันทึก', next: 's3a', mins: 15, energy: 3 }] },
+            s2b: { title: 'เข้าใจสมดุลร่างกาย', desc: 'เจ้าเรียนรู้วิธีดูแลตัวเองให้แข็งแรงอยู่เสมอ', choices: [{ text: 'จดบันทึกข้อควรระวัง', next: 's3b', mins: 15, energy: 3 }] },
+            s3a: { title: 'ดูแลตัวเองได้ดียิ่งขึ้น', desc: 'ความรู้เรื่องชาและสมุนไพรช่วยเจ้าได้มาก', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 3, wisdomGain: 13, charmGain: 6, okText: 'ปัญญาและเสน่ห์เพิ่มขึ้น' }] },
+            s3b: { title: 'รอบรู้เรื่องสุขภาพวังหลัง', desc: 'เจ้าเข้าใจหลักการดูแลร่างกายลึกซึ้งขึ้น', choices: [{ text: 'กลับตำหนัก', mins: 15, energy: 3, wisdomGain: 14, prestigeGain: 10, okText: 'ปัญญาและบารมีเพิ่มขึ้น' }] }
+          }
+        }
+      ],
+
+      // ห้องเครื่องหลวง: 5 เรื่องเจาะจง ไม่ซ้ำ
+      kitchen: [
+        {
+          id: 'kt_1',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'แป้งทำขนมดอกกุ้ยฮวาเหลือจากสำรับเช้า',
+              desc: 'พ่อครัวหลวงเห็นเจ้าแวะมาจึงเอ่ยชวนให้ลองปั้นขนมดอกกุ้ยฮวาด้วยตัวเอง',
+              choices: [
+                { text: 'ตั้งใจปั้นขนมให้เป็นรูปดอกไม้กลีบสวย', next: 's2a', mins: 25, energy: 5 },
+                { text: 'ทำขนมชิ้นใหญ่ให้เสร็จไว ๆ แล้วนำไปแบ่งกัน', next: 's2b', mins: 20, energy: 4 }
+              ]
+            },
+            s2a: { title: 'ขนมฝีมือประณีต', desc: 'ขนมที่ปั้นออกมาดูงดงามน่ารับประทานมาก', choices: [{ text: 'นำไปนึ่งจนสุกหอม', next: 's3a', mins: 20, energy: 4 }] },
+            s2b: { title: 'ขนมเรียบง่ายแต่หอมกรุ่น', desc: 'กลิ่นหอมของดอกกุ้ยฮวาอบอวลไปทั่วห้องเครื่อง', choices: [{ text: 'จัดใส่ถาดเรียบร้อย', next: 's3b', mins: 15, energy: 3 }] },
+            s3a: { title: 'ขนมชั้นดีแห่งวังหลัง', desc: 'ผู้คนต่างชมว่าฝีมือการทำขนมของเจ้ายอดเยี่ยม', choices: [{ text: 'รับผลตอบแทนและคำชม', mins: 20, energy: 3, moneyGain: 45, charmGain: 7, prestigeGain: 12, okText: 'ได้ตำลึง เสน่ห์ และบารมีเพิ่มขึ้น' }] },
+            s3b: { title: 'แบ่งปันน้ำใจในห้องเครื่อง', desc: 'ทุกคนในห้องเครื่องยิ้มแย้มให้กับน้ำใจของเจ้า', choices: [{ text: 'รับตำลึงค่าขนม', mins: 15, energy: 3, moneyGain: 35, favorGain: 6, okText: 'ได้ตำลึงและความโปรดปรานเพิ่มขึ้น' }] }
+          }
+        },
+        {
+          id: 'kt_2',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'วัตถุดิบสดใหม่ส่งมาจากนอกวังยามเช้า',
+              desc: 'ตะกร้าผลไม้และสมุนไพรสดถูกนำมาส่งที่ห้องเครื่องหลวง',
+              choices: [
+                { text: 'ช่วยคัดแยกของสดที่คุณภาพดีที่สุด', next: 's2a', mins: 25, energy: 5 },
+                { text: 'เลือกเกาลัดคั่วหอม ๆ มาแบ่งทำของว่าง', next: 's2b', mins: 20, energy: 4 }
+              ]
+            },
+            s2a: { title: 'สายตาคัดสรรวัตถุดิบ', desc: 'เจ้าแยกของดีและของเสียได้อย่างแม่นยำ', choices: [{ text: 'ส่งมอบให้พ่อครัวหลวง', next: 's3a', mins: 15, energy: 3 }] },
+            s2b: { title: 'เกาลัดคั่วหอมกรุ่น', desc: 'กลิ่นเกาลัดคั่วหอมชวนน้ำลายสอ', choices: [{ text: 'บรรจุใส่ถุงกระดาษ', next: 's3b', mins: 15, energy: 3 }] },
+            s3a: { title: 'เป็นที่ไว้วางใจของห้องเครื่อง', desc: 'การทำงานที่ละเอียดทำให้เจ้าได้รับคำชม', choices: [{ text: 'รับตำลึงตอบแทน', mins: 15, energy: 3, moneyGain: 40, wisdomGain: 8, prestigeGain: 12, okText: 'ได้ตำลึง ปัญญา และบารมีเพิ่มขึ้น' }] },
+            s3b: { title: 'ของว่างยอดนิยม', desc: 'เกาลัดคั่วขายดีในหมู่คนวังหลัง', choices: [{ text: 'เก็บตำลึงเข้าตัว', mins: 15, energy: 3, moneyGain: 45, prestigeGain: 10, okText: 'ได้ตำลึงและบารมีเพิ่มขึ้น' }] }
+          }
+        },
+        {
+          id: 'kt_3',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'น้ำซุปกระดูกหมูตุ๋นสมุนไพรเคี่ยวได้ที่',
+              desc: 'หม้อตุ๋นใบใหญ่ส่งกลิ่นหอมอบอวล เจ้าสามารถช่วยปรุงรสให้กลมกล่อมยิ่งขึ้นได้',
+              choices: [
+                { text: 'ปรุงรสอย่างละมุนละไมไม่จัดจ้านเกินไป', next: 's2a', mins: 25, energy: 5 },
+                { text: 'เติมเครื่องเทศหอมเพิ่มความโดดเด่น', next: 's2b', mins: 25, energy: 5 }
+              ]
+            },
+            s2a: { title: 'รสชาติกลมกล่อมถูกปาก', desc: 'ซดแล้วคล่องคอและอบอุ่นท้องมาก', choices: [{ text: 'ตักแบ่งใส่ชาม', next: 's3a', mins: 15, energy: 3 }] },
+            s2b: { title: 'กลิ่นหอมเข้มข้นเป็นเอกลักษณ์', desc: 'กลิ่นเครื่องเทศหอมฟุ้งไปทั่วห้อง', choices: [{ text: 'ตักแบ่งใส่ชาม', next: 's3b', mins: 15, energy: 3 }] },
+            s3a: { title: 'ฝีมือการปรุงสำรับ', desc: 'น้ำซุปรสละมุนทำให้ผู้คนประทับใจ', choices: [{ text: 'รับรางวัลและคำชม', mins: 15, energy: 3, moneyGain: 40, favorGain: 10, prestigeGain: 12, okText: 'ได้ตำลึง ความโปรดปราน และบารมีเพิ่มขึ้น' }] },
+            s3b: { title: 'รสชาติเข้มข้นน่าจดจำ', desc: 'สำรับนี้เป็นที่พูดถึงในหมู่คนครัว', choices: [{ text: 'รับตำลึงตอบแทน', mins: 15, energy: 3, moneyGain: 45, charmGain: 6, prestigeGain: 12, okText: 'ได้ตำลึง เสน่ห์ และบารมีเพิ่มขึ้น' }] }
+          }
+        },
+        {
+          id: 'kt_4',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'น้ำเชื่อมดอกบัวและพุทราจีนเชื่อม',
+              desc: 'บนโต๊ะข้างเตา มีหม้อพุทราจีนเชื่อมสีแดงเงาวาววางอยู่',
+              choices: [
+                { text: 'ช่วยคนน้ำเชื่อมไม่ให้ไหม้ติดก้นหม้อ', next: 's2a', mins: 25, energy: 5 },
+                { text: 'จัดเรียงพุทราเชื่อมใส่โถแก้วอย่างสวยงาม', next: 's2b', mins: 20, energy: 4 }
+              ]
+            },
+            s2a: { title: 'ความอดทนหน้าเตาไฟ', desc: 'พุทราเชื่อมสุกฉ่ำกำลังดีไม่แข็งกระด้าง', choices: [{ text: 'พักให้เย็นลง', next: 's3a', mins: 15, energy: 3 }] },
+            s2b: { title: 'การจัดวางที่ชวนมอง', desc: 'โถขนมดูน่าซื้อน่าทานขึ้นมาก', choices: [{ text: 'ปิดฝาโถเรียบร้อย', next: 's3b', mins: 15, energy: 2 }] },
+            s3a: { title: 'ของหวานเลื่องชื่อ', desc: 'พุทราเชื่อมสูตรนี้ได้รับคำชมอย่างมาก', choices: [{ text: 'รับตำลึงตอบแทน', mins: 15, energy: 3, moneyGain: 42, prestigeGain: 14, okText: 'ได้ตำลึงและบารมีเพิ่มขึ้น' }] },
+            s3b: { title: 'ความประณีตที่สะดุดตา', desc: 'ของหวานดูน่าประทับใจยิ่งขึ้น', choices: [{ text: 'รับตำลึงเข้าตัว', mins: 15, energy: 2, moneyGain: 38, charmGain: 8, okText: 'ได้ตำลึงและเสน่ห์เพิ่มขึ้น' }] }
+          }
+        },
+        {
+          id: 'kt_5',
+          start: 's1',
+          steps: {
+            s1: {
+              title: 'ใบชาอู่หลงเกรดดีจากคลังห้องเครื่อง',
+              desc: 'เจ้าได้เห็นใบชาแห้งม้วนกลมที่ส่งกลิ่นหอมละมุนเมื่อต้องแสง',
+              choices: [
+                { text: 'ทดลองชงชาตามอุณหภูมิที่เหมาะสม', next: 's2a', mins: 20, energy: 4 },
+                { text: 'ช่วยจัดเก็บใบชาใส่ไหปิดผนึกให้มิดชิด', next: 's2b', mins: 20, energy: 4 }
+              ]
+            },
+            s2a: { title: 'น้ำชาสีอำพันใส', desc: 'รสชาชุ่มคอและมีกลิ่นหอมติดปลายลิ้น', choices: [{ text: 'รินแบ่งให้คนรอบข้างชิม', next: 's3a', mins: 15, energy: 3 }] },
+            s2b: { title: 'รักษาคุณภาพใบชา', desc: 'ใบชาถูกเก็บรักษาไว้อย่างดีไม่เสียกลิ่น', choices: [{ text: 'ติดป้ายกำกับเรียบร้อย', next: 's3b', mins: 15, energy: 2 }] },
+            s3a: { title: 'ศาสตร์แห่งการชงชา', desc: 'ผู้ที่ได้ลิ้มลองต่างเอ่ยปากชมฝีมือของเจ้า', choices: [{ text: 'รับตำลึงและคำชม', mins: 15, energy: 3, moneyGain: 38, favorGain: 9, wisdomGain: 7, okText: 'ได้ตำลึง ความโปรดปราน และปัญญาเพิ่มขึ้น' }] },
+            s3b: { title: 'การดูแลคลังอย่างรอบคอบ', desc: 'งานจัดเก็บเสร็จสิ้นอย่างเรียบร้อย', choices: [{ text: 'รับตำลึงตอบแทน', mins: 15, energy: 2, moneyGain: 36, wisdomGain: 8, prestigeGain: 10, okText: 'ได้ตำลึง ปัญญา และบารมีเพิ่มขึ้น' }] }
+          }
+        }
+      ]
+    };
+
+    const EVENTS = [
+      { minRank: 0, title: 'เข้าเฝ้ายามเช้าที่ตำหนักใหญ่', desc: 'นางกำนัลอาวุโสเรียกเหล่าซิ่วหนี่ว์มารวมตัวฟังโอวาท แต่นางสนมข้าง ๆ แอบจ้องคุณไม่วางตา', choices: [
+        { text: 'ตั้งใจฟังและจดจำระเบียบอย่างนอบน้อม', energy: 10, mins: 30, reward: { wisdom: 5, prestige: 8, money: 15 } },
+        { text: 'เงยหน้าสบตากับพระสนมอย่างมั่นใจ', energy: 10, mins: 30, skillCheck: { skill: 'charm', req: 22 }, risk: { text: 'ถูกหาว่าไม่รู้จักที่ต่ำที่สูง โดนตำหนิต่อหน้าทุกคน!', penalty: { prestige: -12, favor: -5 } }, reward: { charm: 8, favor: 8 } }
+      ]},
+      { minRank: 0, title: 'ซิ่วหนี่ว์ร่วมเรือนขอแลกผ้าแพร', desc: 'สหายร่วมเรือนเสนอให้คุณแลกผ้าแพรสีอ่อนพระราชทานกับผ้าสีเข้มที่ดูหรูหรากว่า', choices: [
+        { text: 'ปฏิเสธอย่างนุ่มนวลและเก็บผ้าพระราชทานไว้ตามเดิม', energy: 10, mins: 30, reward: { wisdom: 7, prestige: 10 } },
+        { text: 'ตกลงแลกเพราะเห็นว่าผ้าสีเข้มดูงดงามกว่า', energy: 10, mins: 30, skillCheck: { skill: 'wisdom', req: 24 }, risk: { text: 'นางกำนัลตรวจเจอว่าฝ่าฝืนกฎ! ถูกตัดเบี้ยหวัดและลดบารมี!', penalty: { money: -20, prestige: -14 } }, reward: { charm: 6, favor: 5 } }
+      ]},
+      { minRank: 0, title: 'คัดลายมือกฎมณเฑียรบาล', desc: 'อาจารย์หญิงสั่งให้คัดกฎระเบียบในวังหลัง 50 จบก่อนยามโหย่ว', choices: [
+        { text: 'ตั้งใจคัดด้วยลายมือประณีตจนจบด้วยตนเอง', energy: 15, mins: 45, reward: { wisdom: 8, prestige: 10, money: 12 } },
+        { text: 'ไหว้วานนางกำนัลช่วยคัดแทนบางส่วน', energy: 5, mins: 15, skillCheck: { skill: 'wisdom', req: 22 }, risk: { text: 'ลายมือไม่ตรงกัน! อาจารย์หญิงจับได้และสั่งหักคะแนน!', penalty: { prestige: -10, money: -15 } }, reward: { energy: 10, money: -10 } }
+      ]},
+      { minRank: 0, title: 'ทำถ้วยชาแตกในห้องฝึกมารยาท', desc: 'ระหว่างซ้อมรินชา ซิ่วหนี่ว์ข้าง ๆ แอบผลักศอกคุณจนถ้วยชาหล่นแตก', choices: [
+        { text: 'ก้มหน้ารับผิดแต่โดยดีและขอชดใช้เอง', energy: 10, mins: 30, reward: { money: -10, wisdom: 6, prestige: 12 } },
+        { text: 'ชี้ตัวโต้เถียงทันทีต่อหน้าแม่ครู', energy: 10, mins: 30, skillCheck: { skill: 'prestige', req: 20 }, risk: { text: 'โดนหาว่าปัดความรับผิดชอบและทะเลาะวิวาท!', penalty: { prestige: -12, charm: -4 } }, reward: { prestige: 12 } }
+      ]},
+      { minRank: 0, title: 'ฝนตกหนักขณะเดินกลับเรือนพัก', desc: 'คุณเห็นนางกำนัลอาวุโสกำลังเดินตากฝนโดยไม่มีร่ม', choices: [
+        { text: 'รีบเข้าไปกางร่มช่วยประคองกลับตำหนัก', energy: 15, mins: 35, reward: { prestige: 14, favor: 4, money: 20 } },
+        { text: 'รีบวิ่งกลับเรือนตัวเองเพราะกลัวชุดเปียก', energy: 5, mins: 15, reward: { charm: 3 } }
+      ]},
+      { minRank: 0, title: 'การทดสอบการปักผ้าเบื้องต้น', desc: 'แม่ครูให้เวลาสองชั่วยามในการปักลายดอกเหมยลงบนผ้าเช็ดหน้า', choices: [
+        { text: 'ปักลายเรียบง่ายแต่ฝีเข็มสม่ำเสมอ', energy: 15, mins: 45, reward: { wisdom: 6, charm: 5, prestige: 10 } },
+        { text: 'เลือกใช้ด้ายทองปักลวดลายวิจิตรให้โดดเด่น', energy: 15, mins: 45, skillCheck: { skill: 'charm', req: 25 }, risk: { text: 'แม่ครูตำหนิว่าใช้ของเกินฐานะซิ่วหนี่ว์!', penalty: { prestige: -12 } }, reward: { charm: 8, prestige: 12 } }
+      ]},
+      { minRank: 0, title: 'ข่าวลือเรื่องขันทีประจำเรือน', desc: 'เพื่อนชวนคุณไปคุยเรื่องลับ ๆ ของขันทีประจำเรือนที่มุมสวน', choices: [
+        { text: 'เตือนเพื่อนให้ระวังคำพูดและรีบปลีกตัวออกมา', energy: 10, mins: 20, reward: { wisdom: 8, prestige: 10 } },
+        { text: 'ร่วมวงสนทนาเพื่อเก็บข้อมูลในวังไว้ก่อน', energy: 10, mins: 25, skillCheck: { skill: 'wisdom', req: 25 }, risk: { text: 'ขันทีแอบยืนฟังอยู่หลังพุ่มไม้! โดนกลั่นแกล้งลดเบี้ยหวัด!', penalty: { money: -18, prestige: -10 } }, reward: { wisdom: 6 } }
+      ]},
+      { minRank: 0, title: 'จัดดอกไม้ประดับโถงรับรอง', desc: 'ต้องจัดแจกันดอกไม้ก่อนท่านผู้ตรวจการจะมาเยี่ยมชม', choices: [
+        { text: 'เลือกใช้ดอกเหมยและกิ่งไผ่ที่ดูสงบเรียบง่าย', energy: 15, mins: 40, reward: { charm: 6, wisdom: 5, prestige: 12 } },
+        { text: 'ใส่ดอกโบตั๋นสีสดเต็มแจกันให้ดูอลังการ', energy: 15, mins: 40, skillCheck: { skill: 'charm', req: 24 }, risk: { text: 'โดนติว่าจัดดอกไม้ฉูดฉาดเกินกว่าฐานะ!', penalty: { prestige: -8 } }, reward: { charm: 9, prestige: 10 } }
+      ]},
+      { minRank: 0, title: 'นางกำนัลฝากของไปให้พระสนม', desc: 'มีคนฝากห่อผ้าลึกลับให้คุณนำไปวางไว้ที่หน้าประตูตำหนักตะวันตก', choices: [
+        { text: 'ปฏิเสธอย่างสุภาพโดยอ้างว่าต้องรีบไปเรียน', energy: 10, mins: 25, reward: { wisdom: 9, prestige: 10 } },
+        { text: 'รับปากนำไปส่งให้เพื่อผูกมิตร', energy: 15, mins: 40, skillCheck: { skill: 'wisdom', req: 28 }, risk: { text: 'ข้างในเป็นของต้องห้าม! โดนเรียกสอบสวนและริบบารมี!', penalty: { prestige: -18, favor: -6 } }, reward: { money: 30, favor: 4 } }
+      ]},
+      { minRank: 0, title: 'เสียงดนตรีลอยมาจากศาลาแปดเหลี่ยม', desc: 'ยามบ่ายอันเงียบสงบ คุณได้ยินเสียงขลุ่ยไพเราะดังมาจากศาลา', choices: [
+        { text: 'หยุดฟังจากระยะไกลแล้วเดินกลับเรือนอย่างสงบ', energy: 10, mins: 30, reward: { wisdom: 6, prestige: 8 } },
+        { text: 'เดินเข้าไปชมใกล้ ๆ ด้วยความอยากรู้', energy: 10, mins: 30, skillCheck: { skill: 'charm', req: 26 }, risk: { text: 'องครักษ์จับได้ว่าแอบสอดแนมเขตพระราชฐานชั้นใน!', penalty: { prestige: -15, energy: -10 } }, reward: { favor: 12, charm: 6 } }
+      ]},
+      { minRank: 1, title: 'น้ำชาหอมกรุ่นในอุทยานหลวง', desc: 'นางกำนัลที่ไม่คุ้นหน้ายกน้ำชาหอมกรุ่นมาถวายให้คุณริมสระบัว', choices: [
+        { text: 'ปฏิเสธอย่างสุภาพและแกล้งทำถ้วยน้ำชาตก', energy: 15, mins: 40, skillCheck: { skill: 'wisdom', req: 16 }, risk: { text: 'นางกำนัลจับพิรุธได้และนำเรื่องไปฟ้อง!', penalty: { prestige: -10 } }, reward: { wisdom: 9, prestige: 14, favor: 4 } },
+        { text: 'จิบน้ำชาเพื่อรักษามารยาทตามธรรมเนียม', energy: 15, mins: 40, skillCheck: { skill: 'wisdom', req: 30 }, risk: { text: 'ในชามียาระบาย! ท้องเสียหนักจนต้องพักฟื้น!', penalty: { energy: -25, charm: -6, prestige: -12 } }, reward: { favor: 12, money: 25 } }
+      ]},
+      { minRank: 2, title: 'ข่าวลือเรื่องเครื่องประดับหาย', desc: 'ปิ่นหยกของพระสนมเฟยหายไป และมีคนเห็นคุณเดินผ่านตำหนักนั้นเมื่อยามโหย่ว', choices: [
+        { text: 'ยอมเสียตำลึงให้ขันทีช่วยสืบหาตัวการตัวจริง', energy: 15, mins: 45, reward: { money: -25, wisdom: 12, prestige: 20 } },
+        { text: 'ยืนกรานปฏิเสธเสียงแข็งต่อหน้าทุกฝ่าย', energy: 20, mins: 50, skillCheck: { skill: 'prestige', req: 280 }, risk: { text: 'ถูกใส่ร้ายว่าลักขโมยของหลวง!', penalty: { prestige: -35, favor: -15, demote: true } }, reward: { prestige: 24, favor: 12 } }
+      ]},
+      { minRank: 3, title: 'งานเลี้ยงชมจันทร์ยามค่ำ', desc: 'ฮ่องเต้ทรงเสด็จมาร่วมทอดพระเนตรการแสดงในงานเลี้ยงค่ำคืนนี้', choices: [
+        { text: 'ประพันธ์บทกวีชมจันทร์ถวายหน้าพระที่นั่ง', energy: 20, mins: 50, skillCheck: { skill: 'wisdom', req: 34 }, risk: { text: 'บทกวีฟังดูธรรมดาเกินไป!', penalty: { prestige: -12, favor: -6 } }, reward: { wisdom: 12, favor: 18, prestige: 24, money: 30 } },
+        { text: 'อาสาร่ายรำประกอบเพลงพิณถวาย', energy: 25, mins: 60, skillCheck: { skill: 'charm', req: 55 }, risk: { text: 'เหยียบชายกระโปรงล้มต่อหน้าพระที่นั่ง!', penalty: { charm: -6, favor: -14, prestige: -20 } }, reward: { charm: 14, favor: 22, prestige: 28, money: 40 } }
+      ]},
+      { minRank: 4, title: 'ฮองเฮาทรงเรียกเข้าพบเป็นการส่วนตัว', desc: 'บรรยากาศในตำหนักคุนหนิงเย็นยะเยือก ฮองเฮาตรัสถามถึงความสัมพันธ์ของคุณกับฮ่องเต้', choices: [
+        { text: 'คุกเข่าทูลตอบอย่างถ่อมตน ยกย่องพระเมตตาของฮองเฮา', energy: 15, mins: 40, reward: { wisdom: 12, prestige: 26, favor: -2 } },
+        { text: 'ตอบอย่างเฉียบแหลมและมั่นใจในตนเอง', energy: 20, mins: 45, skillCheck: { skill: 'wisdom', req: 52 }, risk: { text: 'ฮองเฮาทรงกริ้ว สั่งโบยและกักบริเวณ!', penalty: { prestige: -35, energy: -25, money: -40 } }, reward: { favor: 24, prestige: 32 } }
+      ]},
+      { minRank: 5, title: 'ข่าวลือทุจริตในกองคลังใน', desc: 'คุณได้รับมอบหมายให้ตรวจบัญชีผ้าไหม แต่พบชื่อคนสนิทของกุ้ยเฟยเกี่ยวข้อง', choices: [
+        { text: 'ทำบัญชีสรุปอย่างรัดกุมและทูลถวายฮ่องเต้โดยตรง', energy: 25, mins: 60, skillCheck: { skill: 'wisdom', req: 60 }, risk: { text: 'บัญชีมีตัวเลขคลาดเคลื่อนเล็กน้อย!', penalty: { prestige: -24 } }, reward: { wisdom: 16, prestige: 44, favor: 22, money: 60 } },
+        { text: 'เปิดโปงกลางท้องพระโรงทันที', energy: 25, mins: 60, skillCheck: { skill: 'prestige', req: 1400 }, risk: { text: 'หลักฐานถูกสลับ! คุณโดนข้อหาใส่ร้าย!', penalty: { prestige: -50, favor: -20, demote: true } }, reward: { prestige: 55, favor: 30 } }
+      ]},
+      { minRank: 6, title: 'ค่ำคืนชี้ชะตาตำแหน่งฮองเฮา', desc: 'ฮ่องเต้ทรงปรึกษาเรื่องการแต่งตั้งผู้ดูแลหกตำหนักอย่างเป็นทางการ', choices: [
+        { text: 'แสดงความเมตตา คุมกฎอย่างยุติธรรมจนเหล่าขุนนางยอมรับ', energy: 30, mins: 60, skillCheck: { skill: 'prestige', req: 1950 }, risk: { text: 'ขุนนางบางส่วนยังไม่เชื่อมั่น!', penalty: { prestige: -30 } }, reward: { wisdom: 20, prestige: 75, favor: 35 } },
+        { text: 'เร่งรัดทูลขออำนาจตรง ๆ', energy: 25, mins: 50, skillCheck: { skill: 'wisdom', req: 85 }, risk: { text: 'ฮ่องเต้ทรงระแวงว่าคุณทะเยอทะยานเกินไป!', penalty: { favor: -30, prestige: -60, demote: true } }, reward: { prestige: 90, favor: 40 } }
+      ]},
+      { minRank: 7, title: 'ว่าราชการหลังม่านในวันตรุษจีน', desc: 'พระสนมทั้งหกตำหนักมารวมตัวถวายพระพร การตัดสินใจของคุณจะกำหนดเสถียรภาพทั้งปี', choices: [
+        { text: 'ปูนบำเหน็จตามผลงานอย่างเที่ยงธรรมและคุมงบประมาณ', energy: 25, mins: 60, skillCheck: { skill: 'wisdom', req: 90 }, risk: { text: 'การจัดสรรงบบางส่วนยังไม่ลงตัว!', penalty: { prestige: -35 } }, reward: { wisdom: 18, prestige: 80, favor: 25, money: 120 } },
+        { text: 'แจกจ่ายรางวัลอย่างฟุ่มเฟือยเพื่อซื้อใจ', energy: 15, mins: 40, reward: { money: -200, prestige: 50, favor: 15 } }
+      ]}
+    ];
+
+    const TRAININGS = [
+      { id: 't_wisdom', title: 'อ่านตำราราชสำนัก (เน้นปัญญา)', desc: 'ได้ 📜 +14 ปัญญา • 👑 +5 บารมี (เพิ่มความฉลาดเพื่อรับมือเล่ห์เหลี่ยมวังหลัง)', energy: 45, mins: 120, wisdom: 14, prestige: 5, money: 0 },
+      { id: 't_charm', title: 'ฝึกร่ายรำและบรรเลงพิณ (เน้นเสน่ห์)', desc: 'ได้ 🌸 +12 เสน่ห์ • ❤️ +5 โปรดปราน (เพิ่มความงดงามและทักษะการแสดง)', energy: 45, mins: 120, charm: 12, favor: 5, money: 0 },
+      { id: 't_prestige', title: 'ศึกษากฎมณเฑียรบาล (เน้นบารมี)', desc: 'ได้ 👑 +18 บารมี • 📜 +4 ปัญญา (ฝึกวางตัวให้สง่างามสมฐานะพระสนม)', energy: 45, mins: 120, prestige: 18, wisdom: 4, money: 0 },
+      { id: 't_money', title: 'ปักผ้าไหมส่งกองคลัง (หาตำลึง)', desc: 'ได้ 💰 +65 ตำลึง • 👑 +4 บารมี • 🌸 +2 เสน่ห์ (หารายได้เสริมในวัง)', energy: 45, mins: 120, money: 65, prestige: 4, charm: 2 }
+    ];
+
+    function defaultRivals() {
+      return [
+        { id: 'empress', name: 'ฮองเฮา', palace: 'คุนหนิงกง', rank: 7, deposed: false, pregnant: false, pregDaysLeft: 0, sons: 0, daughters: 0 },
+        { id: 'guifei', name: 'เจียงกุ้ยเฟย', palace: 'อี้คุนกง', rank: 6, deposed: false, pregnant: false, pregDaysLeft: 0, sons: 0, daughters: 0 },
+        { id: 'fei', name: 'ซูเฟย', palace: 'ฉางชุนกง', rank: 5, deposed: false, pregnant: false, pregDaysLeft: 0, sons: 0, daughters: 0 },
+        { id: 'pin', name: 'หลินผิน', palace: 'ฉู่ซิ่วกง', rank: 4, deposed: false, pregnant: false, pregDaysLeft: 0, sons: 0, daughters: 0 },
+        { id: 'guiren', name: 'เฉินกุ้ยเหริน', palace: 'เหยียนสี่กง', rank: 3, deposed: false, pregnant: false, pregDaysLeft: 0, sons: 0, daughters: 0 }
+      ];
+    }
+
+    let state = {
+      started: false,
+      name: '',
+      rank: 0,
+      money: 120,
+      charm: 10,
+      wisdom: 10,
+      prestige: 0,
+      favor: 0,
+      ownedHairs: ['hair_03'],
+      ownedOutfits: [],
+      ownedAccs: [],
+      eqHair: 'hair_03',
+      eqOutfit: null,
+      eqAcc: null,
+      day: 1,
+      gameMinutes: 6 * 60,
+      timeSpeed: 4,
+      energy: 80,
+      maxEnergy: 80,
+      pregnant: false,
+      pregDaysLeft: 0,
+      heirs: [],
+      rivals: defaultRivals(),
+      dailyEventDay: 0,
+      dailyEventIdx: null,
+      dailyEventDone: false,
+      lastEventResult: null,
+      seenEvents: [],
+      seenPalaceStories: {},
+      dailyTrainDay: 0,
+      dailyTrainDone: false,
+      dailyServeDay: 0,
+      dailySabotageDay: 0,
+      activePalaceStory: null,
+      lastPalaceResult: null,
+      activeTab: 'events',
+      activeCat: 'outfit'
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          if (!Array.isArray(state.heirs)) state.heirs = [];
+          if (!Array.isArray(state.seenEvents)) state.seenEvents = [];
+          if (!state.seenPalaceStories || typeof state.seenPalaceStories !== 'object') state.seenPalaceStories = {};
+          if (!Array.isArray(state.rivals) || state.rivals.length < 5) state.rivals = defaultRivals();
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 5000);
+    }
+
+    function triggerGameOver(reason) {
+      document.getElementById('gameover-reason').textContent = reason;
+      document.getElementById('gameover-screen').style.display = 'flex';
+    }
+
+    window.forceRestart = function () {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    };
+
+    function getShichen(hour) {
+      return SHICHEN_LIST.find(s => s.range.includes(hour)) || SHICHEN_LIST[0];
+    }
+
+    function ensureDailyEvent() {
+      if (state.dailyEventDay === state.day && state.dailyEventIdx !== null && EVENTS[state.dailyEventIdx]) {
+        return;
+      }
+      if (!Array.isArray(state.seenEvents)) state.seenEvents = [];
+      const pool = EVENTS.map((e, idx) => ({ e, idx })).filter(x => x.e.minRank <= state.rank);
+      let unSeen = pool.filter(x => !state.seenEvents.includes(x.idx));
+      if (unSeen.length === 0) {
+        const poolIds = pool.map(x => x.idx);
+        state.seenEvents = state.seenEvents.filter(id => !poolIds.includes(id));
+        unSeen = pool;
+      }
+      const pick = unSeen[Math.floor(Math.random() * unSeen.length)];
+      state.dailyEventDay = state.day;
+      state.dailyEventIdx = pick.idx;
+      state.dailyEventDone = false;
+      state.lastEventResult = null;
+      state.seenEvents.push(pick.idx);
+      saveState();
+    }
+
+    function tickRivalEmpress() {
+      if (!Array.isArray(state.rivals)) return;
+      state.rivals.forEach(r => {
+        if (r.deposed) return;
+
+        if (r.pregnant) {
+          r.pregDaysLeft -= 1;
+          if (r.pregDaysLeft <= 0) {
+            r.pregnant = false;
+            if (Math.random() < 0.45) {
+              r.sons += 1;
+              showToast(`⚠️ ข่าวด่วนจาก${r.palace}! ${r.name} ทรงประสูติองค์ชาย`);
+              if (r.id !== 'empress' && r.rank < 6 && Math.random() < 0.4) {
+                r.rank += 1;
+                showToast(`👑 ${r.name} ทรงได้รับการเลื่อนขั้นเป็น "${RANKS[r.rank].name}"`);
+              }
+            } else {
+              r.daughters += 1;
+              showToast(`📢 ${r.name} แห่ง${r.palace} ทรงประสูติองค์หญิง`);
+            }
+          }
+        } else if (state.day >= 3 && Math.random() < 0.12) {
+          r.pregnant = true;
+          r.pregDaysLeft = 5;
+          showToast(`⚠️ ข่าวลือสะพัดทั่ววังหลัง! ${r.name} (${r.palace}) ทรงตั้งครรภ์แล้ว`);
+        }
+
+        if (state.day >= 4 && Math.random() < 0.08) {
+          if (r.id !== 'empress' && r.rank > 1) {
+            r.rank -= 1;
+            const reasons = [
+              'พูดจาล่วงเกินพระสนมชั้นสูง',
+              'ทำเรื่องบกพร่องในงานพระราชพิธี',
+              'ถูกจับได้ว่าแอบใส่ร้ายนางในด้วยกัน',
+              'ทำให้ฮ่องเต้ทรงกริ้วในห้องทรงอักษร'
+            ];
+            const reason = reasons[Math.floor(Math.random() * reasons.length)];
+            showToast(`⬇️ ข่าวลือจาก${r.palace}: ${r.name} ถูกตำหนิเรื่อง${reason} จึงถูกลดขั้นเป็น "${RANKS[r.rank].name}"!`);
+          } else if (r.id !== 'empress' && r.rank <= 1 && Math.random() < 0.35) {
+            r.deposed = true;
+            showToast(`🚨 ${r.name} ทำผิดร้ายแรง ถูกปลดและส่งเข้าตำหนักเย็นแล้ว!`);
+          }
+        }
+      });
+    }
+
+    function checkDeposeEmpress() {
+      const mySons = state.heirs.filter(h => h.gender === 'boy').length;
+      const emp = (state.rivals || []).find(r => r.id === 'empress');
+      if (state.rank >= 7 || !emp || emp.deposed) return;
+      if ((mySons >= 1 && emp.sons === 0 && state.prestige >= 500) || (mySons >= emp.sons + 2 && state.prestige >= 800)) {
+        emp.deposed = true;
+        state.rank = 7;
+        const nextR = RANKS[7];
+        if (nextR.giftOutfit && !state.ownedOutfits.includes(nextR.giftOutfit)) {
+          state.ownedOutfits.push(nextR.giftOutfit);
+          state.eqOutfit = nextR.giftOutfit;
+        }
+        saveState(); renderCharacter(); renderHUD(); renderTab();
+        showToast(`👑 ราชโองการสะท้านแผ่นดิน! ปลดฮองเฮาออกจากตำแหน่ง และแต่งตั้งคุณขึ้นครองคุนหนิงกง!`);
+      }
+    }
+
+    function updateClockAndEnergyUI() {
+      const totalMins = Math.floor(state.gameMinutes) % (24 * 60);
+      const hh = Math.floor(totalMins / 60);
+      const mm = totalMins % 60;
+      const sc = getShichen(hh);
+
+      const clockEl = document.getElementById('ui-clock');
+      if (clockEl) {
+        clockEl.textContent = `วันที่ ${state.day} • ${sc.icon} ${sc.name} (${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')})`;
+      }
+      state.maxEnergy = 80 + state.rank * 5;
+      if (state.energy > state.maxEnergy) state.energy = state.maxEnergy;
+
+      const energyEl = document.getElementById('ui-energy');
+      if (energyEl) energyEl.textContent = `⚡ พลัง: ${Math.floor(state.energy)}/${state.maxEnergy}`;
+      const speedEl = document.getElementById('ui-speed');
+      if (speedEl) speedEl.value = String(state.timeSpeed);
+    }
+
+    function renderCharacter() {
+      const hair = HAIRS.find(h => h.id === state.eqHair);
+      const outfit = OUTFITS.find(o => o.id === state.eqOutfit);
+      const acc = ACCS.find(a => a.id === state.eqAcc);
+
+      const html = `
+        ${hair ? `<img class="doll-layer layer-hair" src="${hair.file}" onerror="this.style.display='none'" />` : ''}
+        <img class="doll-layer layer-body" src="assets/body_base.png" onerror="this.style.display='none'" />
+        ${outfit ? `<img class="doll-layer layer-outfit" src="${outfit.file}" onerror="this.style.display='none'" />` : ''}
+        ${acc ? `<img class="doll-layer layer-acc" src="${acc.file}" onerror="this.style.display='none'" />` : ''}
+      `;
+      document.getElementById('doll-stage').innerHTML = html;
+      document.getElementById('portrait-container').innerHTML = html;
+    }
+
+    function renderHUD() {
+      const r = RANKS[state.rank] || RANKS[0];
+      const nextR = RANKS[state.rank + 1];
+      document.getElementById('ui-name').textContent = state.name || 'ซิ่วหนี่ว์';
+      document.getElementById('ui-rank-badge').textContent = r.name;
+      document.getElementById('ui-rank-full').textContent = `ขั้นที่ ${r.id + 1}: ${r.name}`;
+      document.getElementById('ui-home-palace').textContent = `พำนัก: ${r.palace}`;
+      document.getElementById('ui-money').textContent = `💰 ${state.money} ตำลึง`;
+      document.getElementById('st-charm').textContent = state.charm;
+      document.getElementById('st-wisdom').textContent = state.wisdom;
+      document.getElementById('st-prestige').textContent = state.prestige;
+      document.getElementById('st-favor').textContent = state.favor;
+
+      const btnPromote = document.getElementById('btn-promote');
+      const hint = document.getElementById('ui-promo-hint');
+      if (nextR) {
+        hint.textContent = `บารมี ${state.prestige}/${nextR.reqPrestige} เพื่อขึ้นเป็น ${nextR.name}`;
+        if (state.prestige >= nextR.reqPrestige) {
+          btnPromote.style.display = 'block';
+          btnPromote.textContent = `✨ เลื่อนขั้นเป็น ${nextR.name}`;
+        } else {
+          btnPromote.style.display = 'none';
+        }
+      } else {
+        hint.textContent = 'ตำแหน่งสูงสุดแห่งวังหลังแล้ว 👑';
+        btnPromote.style.display = 'none';
+      }
+      updateClockAndEnergyUI();
+    }
+
+    function renderTab() {
+      const box = document.getElementById('tab-content');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === state.activeTab);
+      });
+
+      if (state.activeTab === 'events') {
+        ensureDailyEvent();
+        if (state.dailyEventDone) {
+          const trainLeft = !(state.dailyTrainDay === state.day && state.dailyTrainDone);
+          const res = state.lastEventResult;
+          box.innerHTML = `
+            <div class="event-box" style="padding:22px 18px;">
+              ${res ? `
+                <div style="background:${res.isBad ? '#fff5f5' : '#f4fbf4'}; border:1.5px solid ${res.isBad ? '#d32f2f' : '#2e7d32'}; border-radius:12px; padding:14px 16px; margin-bottom:6px;">
+                  <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">📜 ${res.eventTitle}</div>
+                  <div style="font-weight:bold; font-size:1rem; color:${res.isBad ? '#b71c1c' : '#1b5e20'}; margin-bottom:6px;">${res.badgeTitle}</div>
+                  <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:8px;"><b>คุณเลือก:</b> "${res.choiceText}"</div>
+                  <p style="line-height:1.65; font-size:0.94rem; margin-bottom:10px;">${res.outcomeText}</p>
+                  <div style="font-size:0.86rem; font-weight:bold; color:var(--text-main);">
+                    ${res.changes.length ? res.changes.join(' • ') : 'ไม่มีการเปลี่ยนแปลงค่าสถานะ'}
+                  </div>
+                </div>
+              ` : `<h3>🌙 เหตุการณ์ประจำวันที่ ${state.day} เสร็จสิ้นแล้ว</h3>`}
+              <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                <button class="btn-primary" onclick="window.switchTab('palaces')">🏯 ออกเดินเที่ยวตำหนัก</button>
+                ${trainLeft ? `<button class="btn-secondary" onclick="window.switchTab('quests')">📚 ไปฝึกสกิลต่อ</button>` : ''}
+                <button class="btn-secondary" onclick="window.sleepNextDay()">🌙 เข้านอน</button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const ev = EVENTS[state.dailyEventIdx];
+        box.innerHTML = `
+          <div class="event-box">
+            <div style="font-size:0.82rem; color:var(--text-muted);">เหตุการณ์ประจำวันที่ <b>${state.day}</b></div>
+            <h3>📜 ${ev.title}</h3>
+            <p style="line-height:1.65;">${ev.desc}</p>
+            ${ev.choices.map((c, idx) => `
+              <button class="event-choice" onclick="window.doEvent(${state.dailyEventIdx}, ${idx})">
+                <span>${c.text}</span>
+                <span style="font-size:0.78rem; color:var(--primary); white-space:nowrap;">-${c.energy}⚡ • +${c.mins}น.</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.activeTab === 'palaces') {
+        if (state.activePalaceStory) {
+          const ap = state.activePalaceStory;
+          const stories = PALACE_STORIES[ap.palaceId] || PALACE_STORIES.home;
+          const story = stories.find(s => s.id === ap.storyId);
+          const step = story.steps[ap.stepId];
+          box.innerHTML = `
+            <div class="event-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <span style="font-size:0.82rem; color:var(--gold); font-weight:bold;">🏯 ${ap.palaceName}</span>
+                ${!story.singleStep
+                  ? `<span class="story-step-badge">ฉากที่ ${ap.stepNum} / 3</span>`
+                  : `<span class="story-step-badge" style="background:#2e7d32;">พักผ่อนในตำหนัก</span>`}
+              </div>
+              <h3>${step.title}</h3>
+              <p style="line-height:1.65;">${step.desc}</p>
+              ${step.choices.map((c, idx) => `
+                <button class="event-choice" onclick="window.choosePalaceStep(${idx})">
+                  <span>${c.text}</span>
+                  <span style="font-size:0.78rem; color:var(--primary); white-space:nowrap;">${(c.energy || 0) < 0 ? '+' + Math.abs(c.energy) : '-' + (c.energy || 0)}⚡ • +${c.mins || 15}น.</span>
+                </button>
+              `).join('')}
+            </div>
+          `;
+          return;
+        }
+
+        const r = RANKS[state.rank] || RANKS[0];
+        const isEmpress = state.rank >= 7;
+        const resHtml = state.lastPalaceResult ? `
+          <div style="background:${state.lastPalaceResult.isBad ? '#fff5f5' : '#f4fbf4'}; border:1.5px solid ${state.lastPalaceResult.isBad ? '#d32f2f' : '#2e7d32'}; border-radius:12px; padding:12px 14px; margin-bottom:12px;">
+            <div style="font-weight:bold; color:${state.lastPalaceResult.isBad ? '#b71c1c' : '#1b5e20'}; margin-bottom:4px;">${state.lastPalaceResult.title}</div>
+            <p style="font-size:0.9rem; line-height:1.55; margin-bottom:6px;">${state.lastPalaceResult.text}</p>
+            <div style="font-size:0.84rem; font-weight:bold;">${state.lastPalaceResult.changes.join(' • ')}</div>
+          </div>
+        ` : '';
+
+        box.innerHTML = `
+          ${resHtml}
+          <div class="palace-grid">
+            ${PALACES.map(p => {
+              const isHome = p.id === 'home';
+              const isKunning = p.id === 'kunning';
+              if (isEmpress && isKunning) {
+                return `
+                  <div class="palace-card home">
+                    <div class="zh">👑 พระราชอำนาจฮองเฮา</div>
+                    <h4>ว่าราชการหกตำหนัก</h4>
+                    <p>ตัดสินความในวังหลัง คุมพระสนม และดูแลความเป็นระเบียบเรียบร้อย</p>
+                    <button class="btn-primary" style="padding:8px 10px; font-size:0.84rem;" onclick="window.visitPalace('empress_court')">
+                      ออกว่าราชการ (-10⚡)
+                    </button>
+                  </div>
+                `;
+              }
+              const displayName = isHome ? r.palace : p.name;
+              return `
+                <div class="palace-card ${isHome ? 'home' : ''}">
+                  <div class="zh">${isHome ? '🏠 ตำหนักที่พำนักของคุณ' : p.zh}</div>
+                  <h4>${displayName}</h4>
+                  <p>${p.desc}</p>
+                  <button class="btn-primary" style="padding:8px 10px; font-size:0.84rem;" onclick="window.visitPalace('${p.id}')">
+                    ${isHome ? 'เข้าพักผ่อนในตำหนัก' : `เดินทางไป (-${p.energy}⚡)`}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.activeTab === 'wardrobe' || state.activeTab === 'shop') {
+        const isShop = state.activeTab === 'shop';
+        const list = state.activeCat === 'hair' ? HAIRS : state.activeCat === 'acc' ? ACCS : OUTFITS;
+        const ownedKey = state.activeCat === 'hair' ? 'ownedHairs' : state.activeCat === 'acc' ? 'ownedAccs' : 'ownedOutfits';
+        const eqKey = state.activeCat === 'hair' ? 'eqHair' : state.activeCat === 'acc' ? 'eqAcc' : 'eqOutfit';
+
+        const sorted = isShop
+          ? [...list].sort((a, b) => (a.minRank > state.rank) - (b.minRank > state.rank))
+          : list.filter(item => state[ownedKey].includes(item.id));
+
+        const catHtml = `
+          <div class="cat-tabs">
+            <button class="cat-btn ${state.activeCat==='outfit'?'active':''}" onclick="window.switchCat('outfit')">👘 ชุดฮั่นฝู (25)</button>
+            <button class="cat-btn ${state.activeCat==='hair'?'active':''}" onclick="window.switchCat('hair')">💇‍♀️ ทรงผม (10)</button>
+            <button class="cat-btn ${state.activeCat==='acc'?'active':''}" onclick="window.switchCat('acc')">👑 เครื่องประดับ (10)</button>
+          </div>
+        `;
+
+        if (!isShop && sorted.length === 0) {
+          box.innerHTML = catHtml + `<p style="padding:20px; text-align:center; color:var(--text-muted);">ยังไม่มีไอเทมในหมวดนี้</p>`;
+          return;
+        }
+
+        const cardsHtml = sorted.map(item => {
+          const owned = state[ownedKey].includes(item.id);
+          const equipped = state[eqKey] === item.id;
+          const locked = isShop && item.minRank > state.rank;
+          const reqRankName = RANKS[item.minRank]?.name || '';
+
+          let btnHtml = '';
+          if (isShop) {
+            if (owned) btnHtml = `<button class="btn-secondary" disabled>มีแล้ว</button>`;
+            else if (locked) btnHtml = `<button class="btn-primary" disabled>ต้องมียศ ${reqRankName}</button>`;
+            else btnHtml = `<button class="btn-primary" onclick="window.wbBuy('${state.activeCat}','${item.id}')">ซื้อ ${item.price} ตำลึง</button>`;
+          } else {
+            btnHtml = `<button class="${equipped?'btn-secondary':'btn-primary'}" onclick="window.wbEquip('${state.activeCat}','${item.id}')">${equipped?'ถอดออก':'สวมใส่'}</button>`;
+          }
+
+          return `
+            <div class="item-card ${locked?'locked':''}">
+              ${item.rankGift ? `<div class="free-badge">🎁 ชุดประจำยศ</div>` : ''}
+              ${locked ? `<div class="lock-overlay">🔒 ${reqRankName}</div>` : ''}
+              <div class="item-thumb">
+                <img src="${item.file}" onerror="this.style.display='none'; this.parentElement.textContent='ยังไม่มีรูป';" />
+              </div>
+              <div class="item-name">${item.name}</div>
+              <div class="item-meta">เสน่ห์ +${item.charm || 0} ${item.prestige ? `• บารมี +${item.prestige}` : ''}</div>
+              ${btnHtml}
+            </div>
+          `;
+        }).join('');
+
+        box.innerHTML = catHtml + `<div class="items-grid">${cardsHtml}</div>`;
+      } else if (state.activeTab === 'heirs') {
+        const sons = state.heirs.filter(h => h.gender === 'boy').length;
+        const daughters = state.heirs.filter(h => h.gender === 'girl').length;
+        const prog = state.pregnant ? Math.round(((5 - state.pregDaysLeft) / 5) * 100) : 0;
+
+        const rivalsHtml = (state.rivals || []).filter(r => !r.deposed).map(r => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid rgba(136,14,79,0.12); flex-wrap:wrap;">
+            <div style="font-size:0.84rem;">
+              <b>${r.name}</b> <small style="color:var(--primary);">[${RANKS[r.rank]?.name || ''}]</small> <small style="color:var(--text-muted);">(${r.palace})</small><br/>
+              โอรส: <b>${r.sons}</b> / องค์หญิง: <b>${r.daughters}</b> •
+              ${r.pregnant ? `<b style="color:#c2185b;">กำลังตั้งครรภ์</b>` : 'ยังไม่ตั้งครรภ์'}
+            </div>
+            ${r.pregnant ? `
+              <button class="btn-primary" style="background:#b71c1c; padding:6px 10px; font-size:0.78rem;" onclick="window.sabotageRival('${r.id}')">
+                ลอบวางยา (-150💰)
+              </button>
+            ` : ''}
+          </div>
+        `).join('');
+
+        box.innerHTML = `
+          <div class="rival-box">
+            <div style="font-weight:bold; color:#880e4f; margin-bottom:6px;">⚔️ สตรีทั้งหกตำหนัก</div>
+            ${rivalsHtml || '<div style="font-size:0.85rem; color:var(--text-muted);">ไม่มีคู่แข่งเหลืออยู่แล้ว</div>'}
+          </div>
+          <div class="event-box" style="margin-bottom:12px;">
+            <h3>👶 ตำหนักทายาทมังกร</h3>
+            <p style="font-size:0.9rem; line-height:1.6;">
+              ความโปรดปรานปัจจุบัน: <b>${state.favor}</b> • ทายาทของคุณ: <b>${state.heirs.length}</b> พระองค์ (องค์ชาย <b>${sons}</b> / องค์หญิง <b>${daughters}</b>)
+            </p>
+            ${state.pregnant ? `
+              <div>
+                <div style="font-size:0.88rem; margin-bottom:6px; color:#c2185b; font-weight:bold;">🤰 กำลังตั้งครรภ์ (เหลืออีก ${state.pregDaysLeft} วัน)</div>
+                <div class="progress-bar"><div class="progress-fill" style="width:${prog}%"></div></div>
+              </div>
+            ` : `
+              <button class="btn-primary" onclick="window.serveEmperor()" style="align-self:flex-start;">
+                ❤️ ถวายงานปรนนิบัติฮ่องเต้ (-30⚡)
+              </button>
+            `}
+          </div>
+          ${state.heirs.length === 0
+            ? `<p style="text-align:center; color:var(--text-muted); padding:16px;">ยังไม่มีทายาท</p>`
+            : state.heirs.map(h => `
+              <div class="heir-card ${h.gender==='boy'?'prince':''}">
+                <div>
+                  <b>${h.gender==='boy'?'🐉 องค์ชาย':'🌸 องค์หญิง'} ${h.name}</b>
+                  <div style="font-size:0.8rem; color:var(--text-muted);">ประสูติวันที่ ${h.birthDay} • ความเก่งกาจ: ${h.talent}</div>
+                </div>
+                <button class="btn-secondary" onclick="window.nurtureHeir('${h.id}')">อบรมสั่งสอน (-10⚡)</button>
+              </div>
+            `).join('')
+          }
+        `;
+      } else if (state.activeTab === 'quests') {
+        const trainedToday = state.dailyTrainDay === state.day && state.dailyTrainDone;
+        box.innerHTML = `
+          <div style="margin-bottom:10px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-secondary" onclick="window.buyTea()">🍵 ดื่มชาร้อน (+20⚡ | 15 ตำลึง)</button>
+            <button class="btn-secondary" onclick="window.buyBirdNest()">🥣 รังนกตุ๋น (+50⚡ | 35 ตำลึง)</button>
+          </div>
+          ${trainedToday ? `
+            <div class="event-box" style="text-align:center; padding:24px 16px;">
+              <h3>📚 วันนี้คุณฝึกสกิลไปแล้ว</h3>
+              <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                <button class="btn-primary" onclick="window.switchTab('palaces')">🏯 ไปเดินเที่ยวตำหนัก</button>
+                ${!state.dailyEventDone ? `<button class="btn-secondary" onclick="window.switchTab('events')">📜 ไปทำเหตุการณ์ต่อ</button>` : ''}
+                <button class="btn-secondary" onclick="window.sleepNextDay()">🌙 เข้านอน</button>
+              </div>
+            </div>
+          ` : `
+            ${TRAININGS.map((t, i) => `
+              <div class="quest-item">
+                <div>
+                  <b>${t.title}</b>
+                  <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">${t.desc}</div>
+                </div>
+                <button class="btn-primary" onclick="window.doTraining(${i})">ฝึก (-${t.energy}⚡)</button>
+              </div>
+            `).join('')}
+          `}
+        `;
+      } else if (state.activeTab === 'settings') {
+        box.innerHTML = `
+          <div class="event-box">
+            <h3>⚙️ ตั้งค่า & บันทึกเกม</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-secondary" onclick="window.exportSaveFile()">💾 ดาวน์โหลดไฟล์เซฟ (.json)</button>
+              <label class="btn-secondary" style="cursor:pointer;">
+                📂 โหลดไฟล์เซฟ (.json)
+                <input type="file" accept=".json" style="display:none;" onchange="window.importSaveFile(event)" />
+              </label>
+            </div>
+            <hr style="border:none; border-top:1px solid var(--border); margin:4px 0;" />
+            <p style="font-size:0.85rem;">ความเร็วเวลาปัจจุบัน: <b>${state.timeSpeed}x</b></p>
+            <button class="btn-primary" style="background:#b71c1c;" onclick="window.resetGame()">🗑️ ล้างข้อมูลและเริ่มเกมใหม่</button>
+          </div>
+        `;
+      }
+    }
+
+    window.visitPalace = function (palaceId) {
+      const p = PALACES.find(x => x.id === palaceId) || { energy: 10, mins: 50, name: 'คุนหนิงกง' };
+      if (!window.consumeEnergyAndTime(p.energy, p.mins)) return;
+
+      const stories = PALACE_STORIES[palaceId] || PALACE_STORIES.home;
+      if (!Array.isArray(state.seenPalaceStories[palaceId])) state.seenPalaceStories[palaceId] = [];
+
+      let available = stories.filter(s => !state.seenPalaceStories[palaceId].includes(s.id));
+      if (available.length === 0) {
+        state.seenPalaceStories[palaceId] = [];
+        available = stories;
+      }
+
+      const picked = available[Math.floor(Math.random() * available.length)];
+      if (!picked.singleStep) state.seenPalaceStories[palaceId].push(picked.id);
+
+      const r = RANKS[state.rank] || RANKS[0];
+      state.activePalaceStory = {
+        palaceId,
+        palaceName: palaceId === 'home' ? r.palace : (palaceId === 'empress_court' ? 'คุนหนิงกง' : p.name),
+        storyId: picked.id,
+        stepId: picked.start,
+        stepNum: 1
+      };
+      state.lastPalaceResult = null;
+      saveState(); renderHUD(); renderTab();
+    };
+
+    window.choosePalaceStep = function (cIdx) {
+      const ap = state.activePalaceStory;
+      if (!ap) return;
+      const stories = PALACE_STORIES[ap.palaceId] || PALACE_STORIES.home;
+      const story = stories.find(s => s.id === ap.storyId);
+      const step = story.steps[ap.stepId];
+      const c = step.choices[cIdx];
+
+      const eCost = c.energy || 0;
+      if (eCost > 0 && state.energy < eCost) return showToast('พลังกายไม่พอ!');
+      if (eCost > 0) state.energy -= eCost;
+      else if (eCost < 0) state.energy = Math.min(state.maxEnergy, state.energy + Math.abs(eCost));
+
+      state.gameMinutes += (c.mins || 15);
+      if (state.gameMinutes >= 24 * 60) {
+        state.gameMinutes -= 24 * 60;
+        advanceDay();
+      }
+
+      if (c.next && story.steps[c.next]) {
+        ap.stepId = c.next;
+        ap.stepNum += 1;
+        saveState(); renderHUD(); renderTab();
+        return;
+      }
+
+      const changes = [];
+      let isBad = false;
+      let resText = c.okText || 'เรื่องราวจบลงแล้ว';
+
+      if (c.wisdomCheck && state.wisdom < c.wisdomCheck) {
+        const failProb = Math.min(0.85, Math.max(0.25, (c.wisdomCheck - state.wisdom) / c.wisdomCheck));
+        if (Math.random() < failProb) {
+          isBad = true;
+          if (c.failFatal && Math.random() < 0.45) {
+            state.activePalaceStory = null;
+            saveState();
+            return triggerGameOver(c.failReason || 'คุณพลาดท่าตกเป็นเหยื่อแผนชั่วร้ายในวังหลัง...');
+          }
+          resText = c.failText || 'คุณพลาดท่าเสียที!';
+          state.energy = Math.max(0, state.energy - 20);
+          state.prestige = Math.max(0, state.prestige - 15);
+          changes.push('⚡ -20 พลัง', '👑 -15 บารมี');
+        }
+      }
+
+      if (!isBad) {
+        if (eCost < 0) changes.push(`⚡ +${Math.abs(eCost)} พลัง`);
+        if (c.moneyGain) { state.money = Math.max(0, state.money + c.moneyGain); changes.push(`💰 ${c.moneyGain > 0 ? '+' : ''}${c.moneyGain} ตำลึง`); }
+        if (c.charmGain) { state.charm = Math.max(0, state.charm + c.charmGain); changes.push(`🌸 +${c.charmGain} เสน่ห์`); }
+        if (c.wisdomGain) { state.wisdom = Math.max(0, state.wisdom + c.wisdomGain); changes.push(`📜 +${c.wisdomGain} ปัญญา`); }
+        if (c.prestigeGain) { state.prestige = Math.max(0, state.prestige + c.prestigeGain); changes.push(`👑 ${c.prestigeGain > 0 ? '+' : ''}${c.prestigeGain} บารมี`); }
+        if (c.favorGain) { state.favor = Math.max(0, state.favor + c.favorGain); changes.push(`❤️ ${c.favorGain > 0 ? '+' : ''}${c.favorGain} โปรดปราน`); }
+
+        if (!state.pregnant && c.serveChance && Math.random() < c.serveChance) {
+          const pregProb = (state.favor >= 60 && state.charm >= 50) ? 0.35 : 0.20;
+          if (Math.random() < pregProb) {
+            state.pregnant = true;
+            state.pregDaysLeft = 5;
+            resText += ' 🎉 ข่าวมงคลใหญ่! หมอหลวงตรวจพบว่าเจ้าทรงตั้งครรภ์แล้ว!';
+            changes.push('🤰 ตั้งครรภ์แล้ว');
+            showToast('🎉 ยินดีด้วย! เจ้าทรงตั้งครรภ์แล้ว');
+          }
+        }
+      }
+
+      state.activePalaceStory = null;
+      state.lastPalaceResult = {
+        title: `${isBad ? '⚠️' : '✨'} ${step.title}`,
+        text: resText,
+        changes: changes.length ? changes : ['เรียบร้อยแล้ว'],
+        isBad
+      };
+      checkDeposeEmpress();
+      saveState(); renderHUD(); renderTab();
+    };
+
+    window.sabotageRival = function (rivalId) {
+      if (state.dailySabotageDay === state.day) {
+        return showToast('วันนี้วางแผนไปแล้ว อย่าเพิ่งเคลื่อนไหวซ้ำซากเดี๋ยวถูกสงสัย!');
+      }
+      const r = (state.rivals || []).find(x => x.id === rivalId);
+      if (!r || !r.pregnant) return;
+      if (state.money < 150) return showToast('ต้องใช้ตำลึง 150 ตำลึงในการติดสินบนคนในวัง!');
+      if (!window.consumeEnergyAndTime(30, 90)) return;
+
+      state.dailySabotageDay = state.day;
+      state.money -= 150;
+
+      const reqWisdom = 80 + (r.rank * 18);
+      const successChance = state.wisdom >= reqWisdom
+        ? 0.65
+        : Math.max(0.12, (state.wisdom / reqWisdom) * 0.45);
+
+      if (Math.random() < successChance) {
+        r.pregnant = false;
+        r.pregDaysLeft = 0;
+        state.prestige += 15;
+        showToast(`แผนการสำเร็จ! ${r.name} ตกเลือดและแท้งลูกในครรภ์ โดยไม่มีใครจับได้ว่าเจ้าอยู่เบื้องหลัง... (+15 บารมี)`);
+      } else {
+        if (Math.random() < 0.25) {
+          saveState();
+          return triggerGameOver(`แผนวางยา ${r.name} ถูกจับได้พร้อมหลักฐานมัดตัว! ฮ่องเต้ทรงกริ้วหนักและประทานสุราพิษให้เจ้าทันที...`);
+        }
+        state.prestige = Math.max(0, state.prestige - 90);
+        state.favor = Math.max(0, state.favor - 45);
+        if (state.rank > 0) state.rank -= 1;
+        showToast(`แผนแตก! ขันทีจับได้ว่าเจ้าติดสินบนวางยา ${r.name}! ถูกลดขั้นเหลือ "${RANKS[state.rank].name}"`);
+      }
+      saveState(); renderHUD(); renderTab();
+    };
+
+    function handleBirth() {
+      const isBoy = Math.random() < 0.50;
+      const boyNames = ['หลงเอ๋อร์', 'อี้เฉิน', 'จื่อหาน', 'เหยียนซี', 'เทียนหมิง'];
+      const girlNames = ['ชิงเหยา', 'เมิ่งฉี', 'ซืออวี่', 'หลันซิน', 'อวิ๋นซู'];
+      const childName = (isBoy ? boyNames : girlNames)[Math.floor(Math.random() * 5)];
+
+      state.pregnant = false;
+      state.pregDaysLeft = 0;
+      state.heirs.unshift({ id: 'h_' + Date.now(), gender: isBoy ? 'boy' : 'girl', name: childName, birthDay: state.day, talent: 10 });
+
+      if (isBoy) {
+        state.favor += 35;
+        state.prestige += 80;
+        showToast(`🐉 ประสูติ "องค์ชาย ${childName}"! โปรดปราน +35 • บารมี +80`);
+        checkDeposeEmpress();
+      } else {
+        state.favor += 18;
+        state.prestige += 35;
+        showToast(`🌸 ประสูติ "องค์หญิง ${childName}"! โปรดปราน +18 • บารมี +35`);
+      }
+    }
+
+    function promoteWithGift(reasonText) {
+      const nextR = RANKS[state.rank + 1];
+      if (!nextR) return;
+      state.rank += 1;
+      if (state.rank >= 7) {
+        const emp = (state.rivals || []).find(r => r.id === 'empress');
+        if (emp) emp.deposed = true;
+      }
+      state.maxEnergy = 80 + state.rank * 5;
+      state.energy = state.maxEnergy;
+
+      let giftMsg = '';
+      if (nextR.giftOutfit && !state.ownedOutfits.includes(nextR.giftOutfit)) {
+        if (state.eqOutfit) {
+          const oldO = OUTFITS.find(x => x.id === state.eqOutfit);
+          if (oldO) {
+            if (oldO.charm) state.charm = Math.max(0, state.charm - oldO.charm);
+            if (oldO.prestige) state.prestige = Math.max(0, state.prestige - oldO.prestige);
+          }
+        }
+        state.ownedOutfits.push(nextR.giftOutfit);
+        state.eqOutfit = nextR.giftOutfit;
+        const o = OUTFITS.find(x => x.id === nextR.giftOutfit);
+        if (o) {
+          if (o.charm) state.charm += o.charm;
+          if (o.prestige) state.prestige += o.prestige;
+          giftMsg = ` + ย้ายเข้า ${nextR.palace} และรับชุด "${o.name}" ฟรี!`;
+        }
+      }
+      saveState(); renderCharacter(); renderHUD(); renderTab();
+      showToast(`👑 ${reasonText || 'เลื่อนขั้นเป็น'} "${nextR.name}" แล้ว!${giftMsg}`);
+    }
+
+    window.startGame = function () {
+      state.name = document.getElementById('player-name-input').value.trim() || 'หลินซิน';
+      state.started = true;
+      ensureDailyEvent();
+      saveState();
+      document.getElementById('prologue-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      renderCharacter(); renderHUD(); renderTab();
+    };
+
+    window.switchTab = function (tab) { state.activeTab = tab; renderTab(); };
+    window.switchCat = function (cat) { state.activeCat = cat; renderTab(); };
+
+    window.setGameSpeed = function (val) {
+      state.timeSpeed = Number(val) || 4;
+      saveState(); updateClockAndEnergyUI();
+    };
+
+    window.consumeEnergyAndTime = function (cost, mins) {
+      if (state.energy < cost) { showToast('พลังกายไม่พอ!'); return false; }
+      state.energy -= cost;
+      state.gameMinutes += mins;
+      if (state.gameMinutes >= 24 * 60) {
+        state.gameMinutes -= 24 * 60;
+        advanceDay();
+      }
+      return true;
+    };
+
+    function advanceDay() {
+      state.day += 1;
+      state.dailyTrainDone = false;
+      state.activePalaceStory = null;
+      if (state.pregnant) {
+        state.pregDaysLeft -= 1;
+        if (state.pregDaysLeft <= 0) handleBirth();
+      }
+      tickRivalEmpress();
+      ensureDailyEvent();
+    }
+
+    window.sleepNextDay = function () {
+      const r = RANKS[state.rank] || RANKS[0];
+      advanceDay();
+      state.gameMinutes = 6 * 60;
+      state.maxEnergy = 80 + state.rank * 5;
+      state.energy = state.maxEnergy;
+      state.money += r.allowance;
+      state.activeTab = 'events';
+      saveState(); renderHUD(); renderTab();
+      showToast(`☀️ วันที่ ${state.day} แล้ว! พลังเต็ม + รับเบี้ยหวัด ${r.allowance} ตำลึง`);
+    };
+
+    window.buyTea = function () {
+      if (state.money < 15) return showToast('ตำลึงไม่พอ!');
+      state.money -= 15;
+      state.energy = Math.min(state.maxEnergy, state.energy + 20);
+      saveState(); renderHUD(); showToast('🍵 ดื่มชาร้อนแล้ว +20 พลัง');
+    };
+
+    window.buyBirdNest = function () {
+      if (state.money < 35) return showToast('ตำลึงไม่พอ!');
+      state.money -= 35;
+      state.energy = Math.min(state.maxEnergy, state.energy + 50);
+      saveState(); renderHUD(); showToast('🥣 ทานรังนกตุ๋นแล้ว +50 พลัง');
+    };
+
+    window.serveEmperor = function () {
+      if (state.dailyServeDay === state.day) return showToast('วันนี้ถวายงานไปแล้ว');
+      if (state.favor < 45) return showToast('ความโปรดปรานยังไม่เพียงพอ');
+      if (state.pregnant) return showToast('กำลังตั้งครรภ์อยู่แล้ว!');
+      if (!window.consumeEnergyAndTime(30, 90)) return;
+      state.dailyServeDay = state.day;
+      state.favor += 10;
+      const pregChance = (state.favor >= 100 && state.charm >= 80) ? 0.30 : 0.18;
+      if (Math.random() < pregChance) {
+        state.pregnant = true;
+        state.pregDaysLeft = 5;
+        showToast('🎉 หมอหลวงตรวจพบชีพจร! ทรงตั้งครรภ์แล้ว');
+      } else {
+        showToast('❤️ ฮ่องเต้ทรงพึงพอใจ (+10 โปรดปราน)');
+      }
+      saveState(); renderHUD(); renderTab();
+    };
+
+    window.nurtureHeir = function (id) {
+      if (!window.consumeEnergyAndTime(10, 30)) return;
+      const h = state.heirs.find(x => x.id === id);
+      if (!h) return;
+      h.talent += 5;
+      const gainP = h.gender === 'boy' ? 8 : 4;
+      state.prestige += gainP;
+      checkDeposeEmpress();
+      saveState(); renderHUD(); renderTab();
+      showToast(`📚 อบรม ${h.name} สำเร็จ! 👑 +${gainP} บารมี`);
+    };
+
+    function isSkillCheckFailed(skillCheck) {
+      if (!skillCheck) return false;
+      const val = Number(state[skillCheck.skill] || 0);
+      const req = Number(skillCheck.req || 0);
+      if (val >= req) return false;
+      const gapRatio = (req - val) / Math.max(1, req);
+      return Math.random() < Math.min(0.85, Math.max(0.15, gapRatio + 0.15));
+    }
+
+    const SKILL_NAMES = { charm: 'เสน่ห์', wisdom: 'ปัญญา', prestige: 'บารมี' };
+
+    window.doEvent = function (evIdx, cIdx) {
+      if (state.dailyEventDone) return;
+      const ev = EVENTS[evIdx];
+      const c = ev.choices[cIdx];
+      if (!window.consumeEnergyAndTime(c.energy, c.mins)) return;
+
+      const changes = [];
+      let isBad = false;
+      let outcomeText = '';
+      let badgeTitle = 'ผลลัพธ์จากการตัดสินใจ';
+
+      if (c.risk && isSkillCheckFailed(c.skillCheck)) {
+        isBad = true;
+        badgeTitle = '⚠️ พลาดท่าในวังหลวง';
+        outcomeText = c.risk.text;
+        const p = c.risk.penalty || {};
+        if (p.money) { state.money = Math.max(0, state.money + p.money); changes.push(`💰 ${p.money} ตำลึง`); }
+        if (p.charm) { state.charm = Math.max(0, state.charm + p.charm); changes.push(`🌸 ${p.charm} เสน่ห์`); }
+        if (p.wisdom) { state.wisdom = Math.max(0, state.wisdom + p.wisdom); changes.push(`📜 ${p.wisdom} ปัญญา`); }
+        if (p.prestige) { state.prestige = Math.max(0, state.prestige + p.prestige); changes.push(`👑 ${p.prestige} บารมี`); }
+        if (p.favor) { state.favor = Math.max(0, state.favor + p.favor); changes.push(`❤️ ${p.favor} โปรดปราน`); }
+        if (p.energy) { state.energy = Math.max(0, state.energy + p.energy); changes.push(`⚡ ${p.energy} พลัง`); }
+        if (p.demote && state.rank > 0) {
+          state.rank -= 1;
+          changes.push(`⬇️ ถูกลดขั้นเหลือ "${RANKS[state.rank].name}"`);
+        }
+      } else {
+        const r = c.reward || {};
+        badgeTitle = '✨ ผ่านพ้นไปได้ด้วยดี';
+        outcomeText = c.skillCheck
+          ? `คุณรับมือสถานการณ์ "${ev.title}" ได้อย่างแนบเนียนด้วย${SKILL_NAMES[c.skillCheck.skill]}ที่สั่งสมมา`
+          : `การตัดสินใจของคุณในเรื่อง "${ev.title}" ถือว่าเหมาะสมและรอบคอบ`;
+        if (r.money) { state.money = Math.max(0, state.money + r.money); changes.push(`💰 ${r.money > 0 ? '+' : ''}${r.money} ตำลึง`); }
+        if (r.charm) { state.charm = Math.max(0, state.charm + r.charm); changes.push(`🌸 ${r.charm > 0 ? '+' : ''}${r.charm} เสน่ห์`); }
+        if (r.wisdom) { state.wisdom = Math.max(0, state.wisdom + r.wisdom); changes.push(`📜 ${r.wisdom > 0 ? '+' : ''}${r.wisdom} ปัญญา`); }
+        if (r.prestige) { state.prestige = Math.max(0, state.prestige + r.prestige); changes.push(`👑 ${r.prestige > 0 ? '+' : ''}${r.prestige} บารมี`); }
+        if (r.favor) { state.favor = Math.max(0, state.favor + r.favor); changes.push(`❤️ ${r.favor > 0 ? '+' : ''}${r.favor} โปรดปราน`); }
+      }
+
+      state.dailyEventDone = true;
+      state.lastEventResult = { eventTitle: ev.title, choiceText: c.text, badgeTitle, outcomeText, changes, isBad };
+      checkDeposeEmpress();
+      saveState(); renderHUD(); renderTab();
+    };
+
+    window.doTraining = function (idx) {
+      if (state.dailyTrainDay === state.day && state.dailyTrainDone) return showToast('วันนี้ฝึกสกิลไปแล้ว!');
+      const t = TRAININGS[idx];
+      if (!window.consumeEnergyAndTime(t.energy, t.mins)) return;
+      const gains = [];
+      if (t.money) { state.money += t.money; gains.push(`💰 +${t.money} ตำลึง`); }
+      if (t.prestige) { state.prestige += t.prestige; gains.push(`👑 +${t.prestige} บารมี`); }
+      if (t.wisdom) { state.wisdom += t.wisdom; gains.push(`📜 +${t.wisdom} ปัญญา`); }
+      if (t.charm) { state.charm += t.charm; gains.push(`🌸 +${t.charm} เสน่ห์`); }
+      if (t.favor) { state.favor += t.favor; gains.push(`❤️ +${t.favor} โปรดปราน`); }
+      state.dailyTrainDay = state.day;
+      state.dailyTrainDone = true;
+      saveState(); renderHUD(); renderTab();
+      showToast(`📚 ฝึกสำเร็จ! ${gains.join(' • ')}`);
+    };
+
+    window.exportSaveFile = function () {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `wang-buppha-save-day${state.day}.json`; a.click();
+      URL.revokeObjectURL(url);
+      showToast('💾 ดาวน์โหลดไฟล์เซฟเรียบร้อยแล้ว!');
+    };
+
+    window.importSaveFile = function (event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = { ...state, ...parsed };
+          saveState(); renderCharacter(); renderHUD(); renderTab();
+          showToast('📂 โหลดข้อมูลเซฟเดิมสำเร็จ!');
+        } catch (err) { showToast('❌ ไฟล์เซฟไม่ถูกต้อง'); }
+      };
+      reader.readAsText(file);
+    };
+
+    window.wbBuy = function (cat, id) {
+      const list = cat === 'hair' ? HAIRS : cat === 'acc' ? ACCS : OUTFITS;
+      const ownedKey = cat === 'hair' ? 'ownedHairs' : cat === 'acc' ? 'ownedAccs' : 'ownedOutfits';
+      const item = list.find(x => x.id === id);
+      if (!item || item.minRank > state.rank || state.money < item.price) return showToast('ซื้อไม่ได้');
+      state.money -= item.price;
+      state[ownedKey].push(id);
+      saveState(); renderHUD(); renderTab();
+      showToast(`🛍️ ซื้อ "${item.name}" แล้ว!`);
+    };
+
+    window.wbEquip = function (cat, id) {
+      const list = cat === 'hair' ? HAIRS : cat === 'acc' ? ACCS : OUTFITS;
+      const eqKey = cat === 'hair' ? 'eqHair' : cat === 'acc' ? 'eqAcc' : 'eqOutfit';
+      const oldId = state[eqKey];
+      if (oldId) {
+        const oldItem = list.find(x => x.id === oldId);
+        if (oldItem) {
+          if (oldItem.charm) state.charm = Math.max(0, state.charm - oldItem.charm);
+          if (oldItem.prestige) state.prestige = Math.max(0, state.prestige - oldItem.prestige);
+        }
+      }
+      if (oldId === id) state[eqKey] = null;
+      else {
+        state[eqKey] = id;
+        const newItem = list.find(x => x.id === id);
+        if (newItem) {
+          if (newItem.charm) state.charm += newItem.charm;
+          if (newItem.prestige) state.prestige += newItem.prestige;
+        }
+      }
+      saveState(); renderCharacter(); renderHUD(); renderTab();
+    };
+
+    window.tryPromote = function () {
+      const nextR = RANKS[state.rank + 1];
+      if (nextR && state.prestige >= nextR.reqPrestige) promoteWithGift('ยินดีด้วย! เลื่อนขั้นเป็น');
+    };
+
+    window.resetGame = function () {
+      if (!confirm('ยืนยันล้างข้อมูลและกลับไปหน้าเริ่มเกมใหม่?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    };
+
+    setInterval(() => {
+      if (!state.started) return;
+      state.gameMinutes += (state.timeSpeed / 60);
+      if (state.energy < state.maxEnergy) {
+        state.energy = Math.min(state.maxEnergy, state.energy + (state.timeSpeed / 3600));
+      }
+      if (state.gameMinutes >= 24 * 60) {
+        state.gameMinutes -= 24 * 60;
+        advanceDay();
+        renderHUD();
+        if (['events', 'quests', 'palaces', 'heirs'].includes(state.activeTab)) renderTab();
+      }
+      updateClockAndEnergyUI();
+    }, 1000);
+
+    function initPetals() {
+      const c = document.getElementById('petal-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const resize = () => { c.width = window.innerWidth; c.height = window.innerHeight; };
+      resize(); window.addEventListener('resize', resize);
+      const petals = Array.from({ length: 24 }, () => ({
+        x: Math.random() * c.width, y: Math.random() * c.height,
+        r: 3 + Math.random() * 4, s: 0.6 + Math.random() * 1.2, d: (Math.random() - 0.5) * 0.8
+      }));
+      function loop() {
+        if (document.getElementById('prologue-screen').style.display === 'none') return;
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.fillStyle = 'rgba(255, 192, 203, 0.75)';
+        for (const p of petals) {
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r * 0.6, p.y * 0.02, 0, Math.PI * 2); ctx.fill();
+          p.y += p.s; p.x += p.d;
+          if (p.y > c.height) { p.y = -10; p.x = Math.random() * c.width; }
+        }
+        requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    loadState();
+    if (state.started) {
+      ensureDailyEvent();
+      document.getElementById('prologue-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      renderCharacter(); renderHUD(); renderTab();
+    } else {
+      initPetals();
+    }
+  })();
+  </script>
+</body>
+</html>
